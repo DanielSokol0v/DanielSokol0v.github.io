@@ -1,0 +1,738 @@
+---
+import type { Lang } from '../i18n/translations';
+import type { World } from '../data/worlds';
+import { getVideoIds } from '../lib/youtube';
+
+interface Props {
+  lang: Lang;
+  world: World;
+  style?: string; // цветовые переменные блока (передаёт Worlds.astro)
+}
+
+const { lang, world, style = '' } = Astro.props;
+const t = world.text[lang];
+
+// ---------- Настройки блока: меняй здесь ----------
+const CHANNEL_ID = 'UC1rGTSvpFPtLTmZH1BkZM1g'; // ID канала Bubbleee: из него берётся список видео для кнопки WATCH
+const MANUAL_VIDEO_IDS: string[] = []; // можно вписать ID своих видео: тогда WATCH выберет случайное из них
+const CANVAS = { w: 1778, h: 885 }; // размер картинок-слоёв (все слои одного размера)
+const CROP = { top: 0.085, bottom: 0.105 }; // сколько пустых полей сверху и снизу не показывать (доли высоты)
+const SUN = { x: 0.7576, y: 0.2458 }; // где на дальнем плане солнце (доли ширины и высоты картинки)
+const DIR = '/images/bubbleee'; // папка в public/ с картинками слоёв
+
+const SRC = {
+  long: DIR + '/bubbleee-long.webp', // дальний план
+  medium: DIR + '/bubbleee-medium.webp', // средний план
+  near: DIR + '/bubbleee-foreground.webp', // передний план
+  frame: DIR + '/bubbleee-frame.webp', // рамка
+};
+
+const copy = {
+  ru: { featured: 'Избранный проект', watch: 'Смотреть', youtube: 'YouTube', more: 'Подробнее' },
+  en: { featured: 'Featured project', watch: 'Watch', youtube: 'YouTube', more: 'Learn more' },
+}[lang];
+
+const videoIds = MANUAL_VIDEO_IDS.length ? MANUAL_VIDEO_IDS : await getVideoIds(CHANNEL_ID);
+const channelUrl = world.link ?? 'https://www.youtube.com/';
+const VIEW_RATIO = CANVAS.w / (CANVAS.h * (1 - CROP.top - CROP.bottom)); // пропорции видимой части острова
+const islandVars =
+  '--ar:' + CANVAS.w / CANVAS.h + ';--t:' + CROP.top + ';--b:' + CROP.bottom + ';--vr:' + VIEW_RATIO;
+---
+
+<article class="bb-block" style={style} aria-labelledby="bb-title" data-bb data-sun={SUN.x + ',' + SUN.y}>
+  <!-- Тёмный размытый фон и медленные облака на всю высоту блока: плавно исчезают сверху и снизу -->
+  <div class="bb-ambient" aria-hidden="true">
+    <div class="bb-backdrop"></div>
+    <span class="bb-cloud" style="--cx:3;--cy:12;--cw:36;--ch:9;--cd:90s"></span>
+    <span class="bb-cloud" style="--cx:58;--cy:8;--cw:40;--ch:10;--cd:110s"></span>
+    <span class="bb-cloud" style="--cx:26;--cy:76;--cw:46;--ch:10;--cd:100s"></span>
+  </div>
+
+  <div class="bb-island" style={islandVars}>
+    <div class="bb-viewport">
+      <!-- Сцена: все слои лежат друг на друге в одном порядке: дальний, средний, пузыри, передний, рамка -->
+      <div class="bb-stage" aria-hidden="true">
+        <!-- Шарики за рамкой -->
+        <div class="bb-layer">
+          <span class="bb-ball" style="--x:.5;--y:.09;--d:3.6;--ax:.6;--ay:.9;--dur:11s;--dl:-3s"></span>
+          <span class="bb-ball" style="--x:.93;--y:.83;--d:3.4;--ax:.5;--ay:1;--dur:13s;--dl:-6s"></span>
+        </div>
+
+        <!-- Дальний план + блик на солнце -->
+        <div class="bb-layer bb-far" data-depth="0.4" data-scale="1.04">
+          <img class="bb-img" src={SRC.long} width={CANVAS.w} height={CANVAS.h} alt="" loading="lazy" decoding="async" />
+          <span class="bb-glow" style={'left:' + SUN.x * 100 + '%;top:' + SUN.y * 100 + '%'}></span>
+        </div>
+
+        <!-- Средний план -->
+        <div class="bb-layer" data-depth="0.9" data-scale="1.01">
+          <img class="bb-img" src={SRC.medium} width={CANVAS.w} height={CANVAS.h} alt="" loading="lazy" decoding="async" />
+        </div>
+
+        <!-- Светлая подложка под текстом: обрезана по форме дальнего плана -->
+        <div class="bb-tint"></div>
+
+        <!-- Пузыри для видео: выше среднего плана, ниже переднего -->
+        <div class="bb-layer" data-depth="1.5" data-scale="1">
+          <div class="bb-vb" style="--x:.515;--y:.47;--d:12.5;--ax:.5;--ay:.9;--dur:8s;--dl:-1s">
+            <div class="bb-vb-inner">
+              <svg class="bb-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z" fill="currentColor" /></svg>
+            </div>
+          </div>
+          <div class="bb-vb" style="--x:.665;--y:.5;--d:13.8;--ax:.6;--ay:1.1;--dur:9.5s;--dl:-4s">
+            <div class="bb-vb-inner">
+              <svg class="bb-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z" fill="currentColor" /></svg>
+            </div>
+          </div>
+          <div class="bb-vb" style="--x:.815;--y:.5;--d:12;--ax:.5;--ay:.8;--dur:7.5s;--dl:-2.5s">
+            <div class="bb-vb-inner">
+              <svg class="bb-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z" fill="currentColor" /></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Передний план (слегка размыт в самой картинке) -->
+        <div class="bb-layer" data-depth="2.6" data-scale="1">
+          <img class="bb-img" src={SRC.near} width={CANVAS.w} height={CANVAS.h} alt="" loading="lazy" decoding="async" />
+        </div>
+
+        <!-- Рамка -->
+        <div class="bb-layer bb-frame">
+          <img class="bb-img" src={SRC.frame} width={CANVAS.w} height={CANVAS.h} alt="" loading="lazy" decoding="async" />
+        </div>
+
+        <!-- Шарики перед рамкой -->
+        <div class="bb-layer">
+          <span class="bb-ball" style="--x:.035;--y:.5;--d:4.6;--ax:.5;--ay:.9;--dur:10s;--dl:-2s"></span>
+          <span class="bb-ball" style="--x:.965;--y:.47;--d:5.2;--ax:.6;--ay:1;--dur:12s;--dl:-5s"></span>
+          <span class="bb-ball" style="--x:.915;--y:.57;--d:1.6;--ax:.7;--ay:1.2;--dur:7s;--dl:-1s"></span>
+          <span class="bb-ball" style="--x:.12;--y:.14;--d:2.2;--ax:.6;--ay:.8;--dur:9s;--dl:-4s"></span>
+          <span class="bb-ball" style="--x:.3;--y:.86;--d:3;--ax:.5;--ay:1;--dur:11s;--dl:-7s"></span>
+          <span class="bb-ball" style="--x:.78;--y:.88;--d:2;--ax:.6;--ay:.9;--dur:8.5s;--dl:-3s"></span>
+        </div>
+
+        <!-- Блик солнца на линзе: поверх рамки -->
+        <div class="bb-flare">
+          <span class="bb-sunwash"></span>
+          <span class="bb-streak"></span>
+          <span class="bb-ghost" data-t="0.3" style="--s:5;--c:255,190,120;--a:.2"></span>
+          <span class="bb-ghost" data-t="0.55" style="--s:10;--c:255,150,120;--a:.13"></span>
+          <span class="bb-ghost" data-t="0.78" style="--s:3.4;--c:150,210,230;--a:.2"></span>
+          <span class="bb-ghost" data-t="0.95" style="--s:14;--c:255,175,130;--a:.09"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Текст слева, на голубой части рамки -->
+    <div class="bb-text">
+      <p class="bb-kicker">{copy.featured}</p>
+      <h3 class="bb-title" id="bb-title">{t.title}</h3>
+      <p class="bb-summary">{t.summary}</p>
+      <div class="bb-actions">
+        <a class="bb-btn bb-watch" href={channelUrl} target="_blank" rel="noopener noreferrer" data-watch data-videos={JSON.stringify(videoIds)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M10 8.6v6.8l5.6-3.4z" fill="currentColor" /></svg>
+          <span>{copy.watch}</span>
+        </a>
+        <a class="bb-btn bb-yt" href={channelUrl} target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M10 9.3v5.4l4.6-2.7z" fill="currentColor" /></svg>
+          <span>{copy.youtube}</span>
+        </a>
+      </div>
+      <button type="button" class="bb-more" data-open={world.id}>{copy.more}</button>
+    </div>
+  </div>
+</article>
+
+<script>
+  const block = document.querySelector<HTMLElement>('[data-bb]');
+
+  if (block) {
+    const stage = block.querySelector<HTMLElement>('.bb-stage');
+    const layers = Array.from(block.querySelectorAll<HTMLElement>('[data-depth]'));
+    const far = block.querySelector<HTMLElement>('.bb-far');
+    const streak = block.querySelector<HTMLElement>('.bb-streak');
+    const wash = block.querySelector<HTMLElement>('.bb-sunwash');
+    const ghosts = Array.from(block.querySelectorAll<HTMLElement>('.bb-ghost'));
+    const [sunX = 0.75, sunY = 0.25] = (block.dataset.sun ?? '').split(',').map(Number);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    let tx = 0; // куда указывает мышь: от -1 до 1
+    let ty = 0;
+    let px = 0; // сглаженное значение
+    let py = 0;
+    let raf = 0;
+
+    const place = (el: HTMLElement, x: number, y: number, extra = '') => {
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) ${extra}`;
+    };
+
+    const render = () => {
+      if (!stage) return;
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      const k = w * 0.0035; // сила смещения слоёв
+
+      // Параллакс: чем ближе слой, тем сильнее он смещается
+      for (const el of layers) {
+        const depth = Number(el.dataset.depth ?? 0);
+        const scale = el.dataset.scale ?? '1';
+        const x = -px * k * depth;
+        const y = -py * k * depth * 0.6;
+        el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale})`;
+      }
+
+      // Положение солнца с учётом смещения и увеличения дальнего плана
+      const farScale = Number(far?.dataset.scale ?? 1);
+      const farDepth = Number(far?.dataset.depth ?? 0);
+      const sx = w * (0.5 + (sunX - 0.5) * farScale) - px * k * farDepth;
+      const sy = h * (0.5 + (sunY - 0.5) * farScale) - py * k * farDepth * 0.6;
+
+      // Ось блика проходит через центр кадра, который слегка следует за мышью
+      const cx = w * (0.5 + px * 0.14);
+      const cy = h * (0.5 + py * 0.14);
+      const dx = cx - sx;
+      const dy = cy - sy;
+
+      if (wash) place(wash, sx, sy);
+      if (streak) place(streak, sx, sy, `rotate(${(Math.atan2(dy, Math.abs(dx)) * 0.25).toFixed(3)}rad)`);
+      for (const g of ghosts) {
+        const t = Number(g.dataset.t ?? 0);
+        place(g, sx + dx * t, sy + dy * t);
+      }
+    };
+
+    const frame = () => {
+      raf = 0;
+      px += (tx - px) * 0.08;
+      py += (ty - py) * 0.08;
+      render();
+      if (Math.abs(tx - px) > 0.002 || Math.abs(ty - py) > 0.002) raf = requestAnimationFrame(frame);
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+
+    render();
+    new ResizeObserver(render).observe(block);
+
+    if (!reduce.matches && window.matchMedia('(pointer: fine)').matches) {
+      block.addEventListener(
+        'pointermove',
+        (e) => {
+          const r = block.getBoundingClientRect();
+          tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+          ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+          schedule();
+        },
+        { passive: true },
+      );
+      block.addEventListener('pointerleave', () => {
+        tx = 0;
+        ty = 0;
+        schedule();
+      });
+    }
+
+    // Когда блок не виден, анимации шариков ставим на паузу
+    new IntersectionObserver(
+      ([entry]) => block.classList.toggle('bb-paused', !(entry && entry.isIntersecting)),
+      { rootMargin: '100px' },
+    ).observe(block);
+
+    // Кнопка WATCH: случайный ролик из списка (если список есть), иначе просто открывается канал
+    const watch = block.querySelector<HTMLAnchorElement>('[data-watch]');
+    let last = '';
+    watch?.addEventListener('click', (e) => {
+      let ids: string[] = [];
+      try {
+        ids = JSON.parse(watch.dataset.videos ?? '[]');
+      } catch {
+        ids = [];
+      }
+      if (!ids.length) return;
+      e.preventDefault();
+      let id = ids[Math.floor(Math.random() * ids.length)] ?? '';
+      if (ids.length > 1 && id === last) id = ids[(ids.indexOf(id) + 1) % ids.length] ?? id;
+      last = id;
+      window.open('https://www.youtube.com/watch?v=' + id, '_blank', 'noopener');
+    });
+  }
+</script>
+
+<style>
+  .bb-block {
+    --bb-ink: #14304a;
+    --bb-ink-soft: #2f4a74;
+    --bb-pink: #ff3d86;
+    --bb-display: 'Fredoka', 'Nunito', 'Trebuchet MS', 'Segoe UI', sans-serif; /* шрифт заголовка */
+    --bb-body: 'Nunito', 'Trebuchet MS', 'Segoe UI', sans-serif; /* шрифт остального текста */
+    position: relative;
+    overflow: hidden;
+    overflow: clip;
+    display: flex;
+    align-items: center;
+    min-height: 100svh;
+    padding: clamp(2.5rem, 5vw, 6rem) 1vw;
+    color: var(--w-text);
+    background: linear-gradient(
+      180deg,
+      var(--top) 0%,
+      var(--w-bg) 24%,
+      var(--w-bg) 76%,
+      var(--bottom) 100%
+    );
+  }
+
+  /* Остров занимает всю ширину экрана (картинки растягиваются) */
+  .bb-island {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    width: 100%;
+    container-type: inline-size;
+  }
+
+  /* Видимая часть сцены: пустые поля сверху и снизу обрезаны, но шарики могут выходить за край */
+  .bb-viewport {
+    position: relative;
+    aspect-ratio: calc(var(--ar) / (1 - var(--t) - var(--b)));
+  }
+
+  .bb-stage {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: calc(100% / (1 - var(--t) - var(--b)));
+    top: calc(-100% * var(--t) / (1 - var(--t) - var(--b)));
+  }
+
+  .bb-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .bb-layer[data-depth] {
+    will-change: transform;
+  }
+
+  /* Свечение солнца лежит внутри дальнего плана и обрезается по его форме */
+  .bb-far {
+    -webkit-mask-image: url('/images/bubbleee/bubbleee-long.webp');
+    mask-image: url('/images/bubbleee/bubbleee-long.webp');
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+  }
+
+  .bb-img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  /* ---------- Фон ---------- */
+
+  .bb-ambient {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    /* плавно растворяется сверху и снизу, поэтому резких краёв нет */
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%);
+  }
+
+  .bb-backdrop {
+    position: absolute;
+    inset: -6% -4%;
+    background: url('/images/bubbleee/bubbleee-backdrop.webp') center / cover no-repeat;
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 40%, transparent 78%);
+    mask-image: radial-gradient(ellipse at center, #000 40%, transparent 78%);
+  }
+
+  .bb-cloud {
+    position: absolute;
+    left: calc(var(--cx) * 1%);
+    top: calc(var(--cy) * 1%);
+    width: calc(var(--cw) * 1vw);
+    height: calc(var(--ch) * 1vw);
+    background:
+      radial-gradient(closest-side at 28% 62%, rgba(170, 190, 235, 0.2), transparent),
+      radial-gradient(closest-side at 62% 45%, rgba(170, 190, 235, 0.22), transparent),
+      radial-gradient(closest-side at 82% 66%, rgba(170, 190, 235, 0.15), transparent);
+    animation: bb-cloud var(--cd) ease-in-out infinite alternate;
+  }
+
+  /* ---------- Шарики ---------- */
+
+  .bb-ball {
+    position: absolute;
+    left: calc(var(--x) * 100%);
+    top: calc(var(--y) * 100%);
+    width: calc(var(--d) * 1cqw);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #f4ffff 0%, #d4f1ff 34%, #a7c6f6 78%, #8aa8ec 100%);
+    box-shadow:
+      inset -0.35cqw -0.5cqw 0.9cqw rgba(98, 126, 226, 0.35),
+      0 0.7cqw 1.4cqw rgba(8, 14, 40, 0.28);
+    animation: bb-drift var(--dur) ease-in-out var(--dl) infinite;
+  }
+
+  /* ---------- Пузыри для видео ---------- */
+
+  .bb-vb {
+    position: absolute;
+    left: calc(var(--x) * 100%);
+    top: calc(var(--y) * 100%);
+    width: calc(var(--d) * 1cqw);
+    aspect-ratio: 1 / 0.9;
+    translate: -50% -50%;
+    pointer-events: auto;
+  }
+
+  .bb-vb-inner {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 0.14cqw solid rgba(255, 255, 255, 0.55);
+    background:
+      radial-gradient(ellipse 30% 17% at 30% 20%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)),
+      radial-gradient(ellipse 15% 9% at 74% 81%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0)),
+      radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.1) 56%, rgba(255, 255, 255, 0.34) 80%, rgba(190, 215, 255, 0.62) 100%);
+    box-shadow:
+      inset 0 0 1.3cqw rgba(255, 255, 255, 0.55),
+      inset -0.5cqw -0.7cqw 1.5cqw rgba(150, 190, 255, 0.35),
+      0 1.2cqw 2cqw rgba(24, 50, 100, 0.2);
+    transition: scale 0.5s ease;
+    animation: bb-drift var(--dur) ease-in-out var(--dl) infinite;
+  }
+
+  .bb-vb:hover .bb-vb-inner {
+    scale: 1.06;
+  }
+
+  .bb-play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 24%;
+    translate: -46% -50%;
+    color: #fff;
+    filter: drop-shadow(0 0.3cqw 0.5cqw rgba(20, 50, 90, 0.35));
+  }
+
+  /* ---------- Светлая подложка под текстом ---------- */
+
+  .bb-tint {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgba(206, 230, 252, 0.97) 0%,
+      rgba(206, 230, 252, 0.94) 36%,
+      rgba(206, 230, 252, 0.5) 46%,
+      rgba(206, 230, 252, 0) 56%
+    );
+    -webkit-mask-image: url('/images/bubbleee/bubbleee-long.webp');
+    mask-image: url('/images/bubbleee/bubbleee-long.webp');
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    pointer-events: none;
+  }
+
+  /* ---------- Блик солнца ---------- */
+
+  .bb-glow {
+    position: absolute;
+    width: 24cqw;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(255, 244, 196, 0.85) 0%,
+      rgba(255, 214, 130, 0.38) 22%,
+      rgba(255, 190, 110, 0.1) 46%,
+      transparent 70%
+    );
+    animation: bb-pulse 5s ease-in-out infinite alternate;
+  }
+
+  .bb-flare {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .bb-flare > * {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+
+  .bb-sunwash {
+    width: 9cqw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 238, 190, 0.4), rgba(255, 210, 140, 0.12) 45%, transparent 72%);
+  }
+
+  .bb-streak {
+    width: 34cqw;
+    height: 0.45cqw;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, rgba(255, 240, 200, 0.8) 50%, transparent);
+    animation: bb-shimmer 3.4s ease-in-out infinite alternate;
+  }
+
+  .bb-ghost {
+    width: calc(var(--s) * 1cqw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, rgba(var(--c), 0) 52%, rgba(var(--c), var(--a)) 66%, rgba(var(--c), 0) 74%),
+      radial-gradient(circle, rgba(var(--c), calc(var(--a) * 0.35)), transparent 70%);
+  }
+
+  /* ---------- Текст ---------- */
+
+  .bb-text {
+    position: absolute;
+    left: 10.5%;
+    top: 53%;
+    z-index: 5;
+    width: 30%;
+    transform: translateY(-50%);
+    font-family: var(--bb-body);
+  }
+
+  .bb-kicker {
+    margin: 0 0 0.4cqw;
+    font-size: clamp(0.7rem, 1cqw, 2rem);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--bb-pink);
+    transform: rotate(-2deg);
+    transform-origin: left center;
+  }
+
+  .bb-title {
+    margin: 0;
+    font-family: var(--bb-display);
+    font-size: clamp(2.2rem, 5cqw, 12rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    color: var(--bb-ink);
+  }
+
+  .bb-summary {
+    max-width: 26ch;
+    margin: 0.8cqw 0 0;
+    font-size: clamp(0.85rem, 1.3cqw, 3rem);
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--bb-ink-soft);
+  }
+
+  .bb-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7cqw;
+    margin-top: 1.4cqw;
+  }
+
+  .bb-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.75em 1.4em;
+    border-radius: 999px;
+    font-family: var(--bb-body);
+    font-size: clamp(0.72rem, 1.05cqw, 2rem);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition:
+      transform 0.25s ease,
+      background 0.25s ease,
+      color 0.25s ease;
+  }
+
+  .bb-btn svg {
+    width: 1.5em;
+    height: 1.5em;
+    flex: none;
+  }
+
+  .bb-btn:hover,
+  .bb-btn:focus-visible {
+    transform: translateY(-2px);
+  }
+
+  .bb-watch {
+    background: var(--bb-pink);
+    color: #fff;
+    box-shadow: 0 0.7cqw 1.5cqw rgba(255, 61, 134, 0.35);
+  }
+
+  .bb-watch:hover,
+  .bb-watch:focus-visible {
+    background: #ff5c9a;
+    color: #fff;
+  }
+
+  .bb-yt {
+    border: 2px solid rgba(70, 100, 150, 0.45);
+    background: rgba(255, 255, 255, 0.35);
+    color: var(--bb-ink-soft);
+  }
+
+  .bb-yt:hover,
+  .bb-yt:focus-visible {
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--bb-ink);
+  }
+
+  .bb-more {
+    margin-top: 0.8cqw;
+    padding: 0.3em 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: clamp(0.78rem, 1.05cqw, 2rem);
+    font-weight: 700;
+    color: var(--bb-ink-soft);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+    cursor: pointer;
+  }
+
+  .bb-more:hover,
+  .bb-more:focus-visible {
+    color: var(--bb-pink);
+  }
+
+  /* ---------- Анимации ---------- */
+
+  @keyframes bb-drift {
+    0% {
+      transform: translate3d(0, 0, 0);
+    }
+    25% {
+      transform: translate3d(calc(var(--ax) * 1cqw), calc(var(--ay) * -1cqw), 0);
+    }
+    50% {
+      transform: translate3d(0, calc(var(--ay) * -2cqw), 0);
+    }
+    75% {
+      transform: translate3d(calc(var(--ax) * -1cqw), calc(var(--ay) * -1cqw), 0);
+    }
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes bb-cloud {
+    from {
+      transform: translate3d(-3vw, 0, 0);
+    }
+    to {
+      transform: translate3d(3vw, 0, 0);
+    }
+  }
+
+  @keyframes bb-pulse {
+    from {
+      transform: scale(0.94);
+      opacity: 0.8;
+    }
+    to {
+      transform: scale(1.08);
+      opacity: 1;
+    }
+  }
+
+  @keyframes bb-shimmer {
+    from {
+      opacity: 0.55;
+    }
+    to {
+      opacity: 0.95;
+    }
+  }
+
+  .bb-paused * {
+    animation-play-state: paused !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bb-block * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  /* ---------- Телефон: графика сверху, текст под ней ---------- */
+
+  @media (max-width: 760px) {
+    .bb-block {
+      display: block;
+      min-height: 0;
+      padding-block: 2.5rem;
+    }
+
+    .bb-text {
+      position: static;
+      width: auto;
+      padding: 1.5rem 0.5rem 0;
+      transform: none;
+      --bb-ink: #f3f1fa;
+      --bb-ink-soft: #c2c8de;
+    }
+
+    .bb-tint {
+      display: none;
+    }
+
+    .bb-kicker {
+      font-size: 0.75rem;
+    }
+
+    .bb-title {
+      font-size: 2.6rem;
+    }
+
+    .bb-summary {
+      max-width: none;
+      font-size: 1rem;
+      margin-top: 0.6rem;
+    }
+
+    .bb-actions {
+      gap: 0.75rem;
+      margin-top: 1.2rem;
+    }
+
+    .bb-btn {
+      font-size: 0.8rem;
+    }
+
+    .bb-yt {
+      background: transparent;
+      border-color: rgba(194, 200, 222, 0.5);
+    }
+
+    .bb-more {
+      margin-top: 1rem;
+      font-size: 0.9rem;
+    }
+  }
+</style>

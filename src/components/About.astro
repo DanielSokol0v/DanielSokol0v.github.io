@@ -1,0 +1,393 @@
+---
+import type { Lang } from '../i18n/translations';
+import { about, skills, tools, radar, icons, levelOf } from '../data/about';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const c = about[lang];
+
+// ---------- Геометрия пятиугольника ----------
+const CX = 220;
+const CY = 175;
+const R = 105;
+const N = radar.length;
+const angle = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / N;
+const point = (i: number, r: number): [number, number] => [CX + r * Math.cos(angle(i)), CY + r * Math.sin(angle(i))];
+const pts = (list: [number, number][]) => list.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+
+const rings = [0.25, 0.5, 0.75, 1].map((k) => pts(radar.map((_, i) => point(i, R * k))));
+const ends = radar.map((_, i) => point(i, R));
+const dots = radar.map((a, i) => point(i, (R * a.value) / 100));
+const shape = pts(dots);
+const labels = radar.map((a, i) => {
+  const [x, y] = point(i, R + 18);
+  const anchor = Math.abs(x - CX) < 8 ? 'middle' : x > CX ? 'start' : 'end';
+  const dy = i === 0 ? -4 : y > CY ? 12 : 4;
+  return { x: x.toFixed(1), y: (y + dy).toFixed(1), anchor, text: a.label[lang] };
+});
+---
+
+<section id="about" class="about" aria-labelledby="about-title">
+  <div class="about-inner">
+    <div class="about-left">
+      <p class="eyebrow"><span>03</span><i></i></p>
+      <h2 id="about-title">{c.title}</h2>
+      {c.intro.map((p) => <p class="lead">{p}</p>)}
+
+      <ul class="stats">
+        {c.stats.map((s) => <li><b>{s.value}</b><span>{s.label}</span></li>)}
+      </ul>
+
+      <figure class="radar">
+        <svg viewBox="0 0 440 350" aria-hidden="true">
+          {rings.map((p) => <polygon class="ring" points={p} />)}
+          {ends.map((e) => <line class="axis" x1={CX} y1={CY} x2={e[0]} y2={e[1]} />)}
+          <polygon class="shape" points={shape} />
+          {dots.map((d) => <circle class="dot" cx={d[0]} cy={d[1]} r="3.5" />)}
+          {labels.map((l) => <text class="rlabel" x={l.x} y={l.y} text-anchor={l.anchor}>{l.text}</text>)}
+        </svg>
+        <figcaption>{c.radarCaption}</figcaption>
+      </figure>
+    </div>
+
+    <div class="about-right">
+      <h3 class="col-title">{c.skillsTitle}</h3>
+      <ul class="skills">
+        {skills.map((s, i) => (
+          <li class="skill" style={'--v:' + s.value + ';--i:' + i}>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" set:html={icons[s.icon]} />
+            <span class="name">{s.name[lang]}</span>
+            <span class="level">{levelOf(s.value, lang)}</span>
+            <span class="bar"><i></i></span>
+          </li>
+        ))}
+      </ul>
+
+      <h3 class="col-title">{c.toolsTitle}</h3>
+      <ul class="tools">
+        {tools.map((t) => (
+          <li>
+            <span class="badge">{t.badge}</span>
+            <span class="tname">{t.name}</span>
+            <span class="tnote">{t.note[lang]}</span>
+          </li>
+        ))}
+      </ul>
+
+      <h3 class="col-title">{c.alsoTitle}</h3>
+      <ul class="also">
+        {c.also.map((a) => <li>{a}</li>)}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Шкалы и пятиугольник «заполняются», когда раздел появляется на экране
+  const section = document.getElementById('about');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (section && 'IntersectionObserver' in window && !reduce.matches) {
+    section.classList.add('is-armed');
+    new IntersectionObserver(
+      (entries, observer) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          section.classList.add('is-in');
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    ).observe(section);
+  }
+</script>
+
+<style>
+  .about {
+    padding: clamp(5rem, 10vw, 9rem) clamp(1rem, 8vw, 8rem);
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .about-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: clamp(2rem, 6vw, 6rem);
+    max-width: 1400px;
+    margin-inline: auto;
+    align-items: start;
+  }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 0 0 1rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+  }
+
+  .eyebrow i {
+    width: 4.5rem;
+    height: 1px;
+    background: var(--muted);
+    opacity: 0.6;
+  }
+
+  .about h2 {
+    margin: 0 0 1.5rem;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    font-weight: 500;
+  }
+
+  .lead {
+    max-width: 40rem;
+    margin: 0 0 1rem;
+    line-height: 1.7;
+    color: #c9c3b8;
+  }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 3rem;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .stats li {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .stats b {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(2rem, 3.4vw, 3rem);
+    font-weight: 500;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  .stats span {
+    font-size: 0.75rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ---------- Пятиугольник ---------- */
+
+  .radar {
+    max-width: 30rem;
+    margin: 2.5rem 0 0;
+  }
+
+  .radar svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .ring,
+  .axis {
+    fill: none;
+    stroke: rgba(201, 162, 122, 0.22);
+    stroke-width: 1;
+  }
+
+  .shape {
+    fill: rgba(201, 162, 122, 0.2);
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    transform-origin: 220px 175px;
+    transition:
+      transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1),
+      opacity 0.8s ease;
+  }
+
+  .dot {
+    fill: var(--accent);
+    transition: opacity 0.8s ease 0.5s;
+  }
+
+  .rlabel {
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    fill: var(--muted);
+  }
+
+  .radar figcaption {
+    margin-top: 0.5rem;
+    text-align: center;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ---------- Навыки ---------- */
+
+  .col-title {
+    margin: 0 0 1.25rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .skills {
+    display: grid;
+    gap: 1.3rem;
+    margin: 0 0 3rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .skill {
+    display: grid;
+    grid-template-columns: 1.6rem 1fr auto;
+    align-items: center;
+    column-gap: 1rem;
+    row-gap: 0.55rem;
+  }
+
+  .icon {
+    width: 1.4rem;
+    height: 1.4rem;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .name {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+  }
+
+  .level {
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .bar {
+    grid-column: 2 / 4;
+    height: 2px;
+    overflow: hidden;
+    background: rgba(201, 162, 122, 0.18);
+  }
+
+  .bar i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(calc(var(--v) / 100));
+    transform-origin: left;
+    transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 80ms);
+  }
+
+  /* До появления на экране шкалы и пятиугольник «пустые» */
+  .about.is-armed:not(.is-in) .bar i {
+    transform: scaleX(0);
+  }
+
+  .about.is-armed:not(.is-in) .shape {
+    transform: scale(0);
+    opacity: 0;
+  }
+
+  .about.is-armed:not(.is-in) .dot {
+    opacity: 0;
+  }
+
+  /* ---------- Программы и «Ещё» ---------- */
+
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1rem;
+    margin: 0 0 3rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tools li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 0.9rem;
+  }
+
+  .badge {
+    display: grid;
+    grid-row: span 2;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border: 1px solid rgba(201, 162, 122, 0.5);
+    border-radius: 0.5rem;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .tname {
+    font-size: 0.95rem;
+  }
+
+  .tnote {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .also {
+    display: grid;
+    gap: 0.7rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .also li {
+    position: relative;
+    padding-left: 1.4rem;
+    line-height: 1.5;
+    color: #c9c3b8;
+  }
+
+  .also li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.65em;
+    width: 0.45rem;
+    height: 0.45rem;
+    border: 1px solid var(--accent);
+    transform: rotate(45deg);
+  }
+
+  @media (max-width: 900px) {
+    .about-inner {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar i,
+    .shape,
+    .dot {
+      transition: none;
+    }
+  }
+</style>

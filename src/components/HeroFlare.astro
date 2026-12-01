@@ -1,0 +1,206 @@
+---
+// Блик солнца на линзе камеры.
+// Положение солнца на картинке задаётся в скрипте (SUN_X и SUN_Y).
+---
+
+<div id="hero-flare" class="hero-flare" aria-hidden="true">
+  <span class="fl fl-streak"><i></i></span>
+  <span class="fl fl-core"><i></i></span>
+  <span class="fl fl-ghost" data-t="0.3" style="--s: 9vmin; --c: 255, 190, 120; --a: 0.22; --d: 4.2s"><i></i></span>
+  <span class="fl fl-ghost" data-t="0.55" style="--s: 18vmin; --c: 255, 140, 110; --a: 0.14; --d: 6.1s"><i></i></span>
+  <span class="fl fl-ghost" data-t="0.9" style="--s: 6vmin; --c: 150, 210, 200; --a: 0.2; --d: 3.4s"><i></i></span>
+  <span class="fl fl-ghost" data-t="1.25" style="--s: 26vmin; --c: 255, 170, 120; --a: 0.1; --d: 7.3s"><i></i></span>
+  <span class="fl fl-ghost" data-t="1.6" style="--s: 12vmin; --c: 170, 150, 230; --a: 0.14; --d: 5.2s"><i></i></span>
+</div>
+
+<script>
+  const hero = document.getElementById('home');
+  const stage = hero?.querySelector<HTMLElement>('.hero-stage');
+  const flare = document.getElementById('hero-flare');
+
+  if (hero && stage && flare) {
+    // Где на картинке солнце: доли от ширины и высоты кадра (0 до 1)
+    const SUN_X = 0.958;
+    const SUN_Y = 0.537;
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const core = flare.querySelector<HTMLElement>('.fl-core');
+    const streak = flare.querySelector<HTMLElement>('.fl-streak');
+    const ghosts = Array.from(flare.querySelectorAll<HTMLElement>('.fl-ghost'));
+
+    let tx = 0.5; // куда указывает мышь (доля экрана)
+    let ty = 0.5;
+    let px = 0.5; // сглаженное значение
+    let py = 0.5;
+    let raf = 0;
+
+    const place = (el: HTMLElement, x: number, y: number, extra = '') => {
+      el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) ${extra}`;
+    };
+
+    const render = () => {
+      const h = hero.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (h.bottom < 0 || h.top > vh) return; // главный экран не виден
+
+      const s = stage.getBoundingClientRect();
+      const sunX = s.left + s.width * SUN_X - h.left;
+      const sunY = s.top + s.height * SUN_Y - h.top;
+
+      // Ось блика проходит через центр экрана (чуть смещён за мышью)
+      const cx = vw / 2 + (px - 0.5) * vw * 0.3 - h.left;
+      const cy = vh / 2 + (py - 0.5) * vh * 0.3 - h.top;
+      const dx = cx - sunX;
+      const dy = cy - sunY;
+
+      // Блик слабеет, когда главный экран уезжает вверх
+      const strength = Math.min(1, Math.max(0, 1 + h.top / (h.height * 0.7)));
+      flare.style.setProperty('--fi', strength.toFixed(3));
+
+      if (core) place(core, sunX, sunY);
+      if (streak) place(streak, sunX, sunY, `rotate(${Math.atan2(dy, Math.abs(dx)) * 0.25}rad)`);
+      ghosts.forEach((g) => {
+        const t = Number(g.dataset.t ?? 0);
+        place(g, sunX + dx * t, sunY + dy * t);
+      });
+    };
+
+    const frame = () => {
+      raf = 0;
+      px += (tx - px) * 0.08;
+      py += (ty - py) * 0.08;
+      render();
+      if (Math.abs(tx - px) > 0.002 || Math.abs(ty - py) > 0.002) {
+        raf = requestAnimationFrame(frame);
+      }
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+
+    window.addEventListener('resize', schedule);
+    if (!reduce.matches) {
+      window.addEventListener('scroll', schedule, { passive: true });
+      if (window.matchMedia('(pointer: fine)').matches) {
+        window.addEventListener(
+          'pointermove',
+          (e) => {
+            tx = e.clientX / window.innerWidth;
+            ty = e.clientY / window.innerHeight;
+            schedule();
+          },
+          { passive: true },
+        );
+      }
+    }
+    render();
+  }
+</script>
+
+<style>
+  .hero-flare {
+    --flare: 1; /* общая сила блика: 0 нет, 1 как задумано, 1.5 сильнее */
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mix-blend-mode: screen; /* блик «светится» поверх картинки */
+    opacity: calc(var(--flare) * var(--fi, 1));
+  }
+
+  .fl {
+    position: absolute;
+    left: 0;
+    top: 0;
+    will-change: transform;
+  }
+
+  .fl i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+  }
+
+  .fl-core {
+    width: 34vmin;
+    height: 34vmin;
+  }
+
+  .fl-core i {
+    background: radial-gradient(
+      circle,
+      rgba(255, 236, 200, 0.95) 0%,
+      rgba(255, 190, 120, 0.55) 14%,
+      rgba(255, 150, 90, 0.18) 38%,
+      transparent 68%
+    );
+    animation: flare-breathe 5s ease-in-out infinite alternate;
+  }
+
+  .fl-streak {
+    width: 90vmin;
+    height: max(3px, 0.5vmin);
+  }
+
+  .fl-streak i {
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, rgba(255, 205, 150, 0.75) 50%, transparent);
+    filter: blur(2px);
+    animation: flare-shimmer 3.2s ease-in-out infinite alternate;
+  }
+
+  .fl-ghost {
+    width: var(--s);
+    height: var(--s);
+  }
+
+  .fl-ghost i {
+    background:
+      radial-gradient(
+        circle,
+        rgba(var(--c), 0) 52%,
+        rgba(var(--c), var(--a)) 64%,
+        rgba(var(--c), 0) 72%
+      ),
+      radial-gradient(circle, rgba(var(--c), calc(var(--a) * 0.35)), transparent 70%);
+    animation: flare-flicker var(--d) ease-in-out infinite alternate;
+  }
+
+  @keyframes flare-breathe {
+    from {
+      transform: scale(0.92);
+      opacity: 0.8;
+    }
+    to {
+      transform: scale(1.08);
+      opacity: 1;
+    }
+  }
+
+  @keyframes flare-shimmer {
+    from {
+      transform: scaleX(0.9);
+      opacity: 0.55;
+    }
+    to {
+      transform: scaleX(1.05);
+      opacity: 0.9;
+    }
+  }
+
+  @keyframes flare-flicker {
+    from {
+      opacity: 0.6;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fl i {
+      animation: none;
+    }
+  }
+</style>

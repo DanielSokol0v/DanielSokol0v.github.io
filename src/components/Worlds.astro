@@ -1,0 +1,763 @@
+---
+import { translations, type Lang } from '../i18n/translations';
+import { worlds, worldsUi, themes, type Theme } from '../data/worlds';
+import BubbleeeIsland from './BubbleeeIsland.astro';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = translations[lang];
+const ui = worldsUi[lang];
+
+const PAGE = '#12151d'; // цвет фона сайта
+
+// Среднее между двумя цветами: на стыке полос обе плавно переходят в него
+const mix = (a: string, b: string) => {
+  const parse = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [r1 = 0, g1 = 0, b1 = 0] = parse(a);
+  const [r2 = 0, g2 = 0, b2 = 0] = parse(b);
+  const hex = (n: number) => Math.round(n).toString(16).padStart(2, '0');
+  return `#${hex((r1 + r2) / 2)}${hex((g1 + g2) / 2)}${hex((b1 + b2) / 2)}`;
+};
+
+const vars = (th: Theme, top: string, bottom: string) =>
+  `--w-bg:${th.bg};--w-text:${th.text};--w-muted:${th.muted};--w-accent:${th.accent};--w-deco:${th.deco};--w-font:${th.font};--w-weight:${th.weight};--top:${top};--bottom:${bottom}`;
+
+const tiles = worlds.filter((w) => w.group === 'worlds');
+const strips = worlds.filter((w) => w.group === 'strips');
+const stripBgs = strips.map((w) => themes[w.theme].bg);
+const stripStyles = strips.map((w, i) => {
+  const top = i === 0 ? PAGE : mix(stripBgs[i - 1] ?? PAGE, stripBgs[i] ?? PAGE);
+  const bottom =
+    i === strips.length - 1 ? PAGE : mix(stripBgs[i] ?? PAGE, stripBgs[i + 1] ?? PAGE);
+  return vars(themes[w.theme], top, bottom);
+});
+---
+
+<section id="works" class="worlds">
+  <div class="worlds-head">
+    <h2>{t.worlds.title}</h2>
+    <p>{t.worlds.subtitle}</p>
+  </div>
+
+    <div class="worlds-row">
+    {
+      tiles.map((world) => (
+        <article class="block tile" style={vars(themes[world.theme], PAGE, PAGE)}>
+          <div>
+            <p class="kind">{world.text[lang].kind}</p>
+            <h3>{world.text[lang].title}</h3>
+            <p class="summary">{world.text[lang].summary}</p>
+
+            {world.projects ? (
+              <ul class="projects">
+                {world.projects.map((pid) => {
+                  const p = worlds.find((w) => w.id === pid);
+                  return p ? (
+                    <li>
+                      <button type="button" class="project-link" data-open={p.id}>
+                        {p.text[lang].title}
+                      </button>
+                      {p.link ? (
+                        <a
+                          class="channel channel-icon"
+                          href={p.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={ui.channel + ': ' + p.text[lang].title}
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="2" y="5" width="20" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="1.5" />
+                            <path d="M10 9.2v5.6l5-2.8z" fill="currentColor" />
+                          </svg>
+                        </a>
+                      ) : null}
+                    </li>
+                  ) : null;
+                })}
+              </ul>
+            ) : (
+              <div class="actions">
+                <button type="button" class="more" data-open={world.id}>
+                  {ui.more}
+                </button>
+              </div>
+            )}
+          </div>
+        </article>
+      ))
+    }
+  </div>
+
+  {
+        strips.map((world, i) => world.id === 'bubbleee' ? (
+      <BubbleeeIsland lang={lang} world={world} style={stripStyles[i]} />
+    ) : (
+      <article class="block strip" data-side={i % 2 === 0 ? 'left' : 'right'} style={stripStyles[i]}>
+        <div>
+          <p class="kind">{world.text[lang].kind}</p>
+          <h3>{world.text[lang].title}</h3>
+          <p class="summary">{world.text[lang].summary}</p>
+          <div class="actions">
+            <button type="button" class="more" data-open={world.id}>
+              {ui.more}
+            </button>
+            {world.link ? (
+              <a
+                class="channel"
+                href={world.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={ui.channel}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="2" y="5" width="20" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M10 9.2v5.6l5-2.8z" fill="currentColor" />
+                </svg>
+                <span>YouTube</span>
+              </a>
+            ) : null}
+          </div>
+        </div>
+      </article>
+    ))
+  }
+</section>
+
+{
+  worlds.map((world) => (
+    <dialog
+      class="world-dialog"
+      data-world={world.id}
+      style={vars(themes[world.theme], PAGE, PAGE)}
+      aria-labelledby={'title-' + world.id}
+    >
+      <button type="button" class="close" aria-label={ui.close} data-close>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+      </button>
+      <div class="dialog-scroll">
+        <div class="dialog-content">
+          <p class="kind">{world.text[lang].kind}</p>
+          <h2 id={'title-' + world.id}>{world.text[lang].title}</h2>
+
+          {world.link ? (
+            <div class="actions">
+              <a
+                class="channel"
+                href={world.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={ui.channel}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="2" y="5" width="20" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M10 9.2v5.6l5-2.8z" fill="currentColor" />
+                </svg>
+                <span>{ui.channel}</span>
+              </a>
+            </div>
+          ) : null}
+
+          {world.text[lang].about ? <h3 class="section-title">{ui.aboutTitle}</h3> : null}
+          {world.text[lang].about ? <p class="details">{world.text[lang].about}</p> : null}
+          {!world.text[lang].about && world.text[lang].details ? (
+            <p class="details">{world.text[lang].details}</p>
+          ) : null}
+
+          {world.text[lang].role ? <h3 class="section-title">{ui.roleTitle}</h3> : null}
+          {world.text[lang].roleIntro ? <p class="details">{world.text[lang].roleIntro}</p> : null}
+          {world.text[lang].role ? (
+            <ul class="role">
+              {world.text[lang].role?.map((item) => <li>{item}</li>)}
+            </ul>
+          ) : null}
+          {world.text[lang].roleNote ? <p class="details">{world.text[lang].roleNote}</p> : null}
+
+          <div class="media">{ui.mediaPlaceholder}</div>
+          <div class="media">{ui.mediaPlaceholder}</div>
+        </div>
+      </div>
+    </dialog>
+  ))
+}
+
+<!-- Слой для светлячков: он выше окна, поэтому эффект виден поверх него -->
+<div id="magic-fx" popover="manual" aria-hidden="true"></div>
+
+<script>
+  const dialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('.world-dialog'));
+  const root = document.documentElement;
+  const fx = document.getElementById('magic-fx');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const CLOSE_SCROLL_DISTANCE = 400; // сколько нужно «пролистать» за край, чтобы окно закрылось
+  const CLOSE_FALLBACK_MS = 1300; // страховка: должна быть больше времени анимации в CSS (0.8s)
+
+  let current: HTMLDialogElement | null = null;
+  let busy = false; // идёт ли закрытие
+  let pushed = false; // добавили ли мы запись в историю браузера при открытии
+  let origin = { x: 0, y: 0 }; // центр кнопки «Подробнее», из которого открылось окно
+  let fxTimer: number | undefined;
+
+  const findDialog = (id: string) => dialogs.find((d) => d.dataset.world === id) ?? null;
+  const screenCenter = () => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
+
+  // Поднимаем слой с эффектами поверх всего (в том числе поверх открытого окна)
+  function fxLayer(): HTMLElement | null {
+    if (!fx) return null;
+    try {
+      if (fx.matches(':popover-open')) fx.hidePopover();
+      fx.showPopover();
+    } catch {
+      return null; // старый браузер без popover: эффект просто не покажется
+    }
+    window.clearTimeout(fxTimer);
+    fxTimer = window.setTimeout(() => {
+      try {
+        fx.hidePopover();
+      } catch {
+        // уже закрыт
+      }
+      fx.replaceChildren();
+    }, 2600);
+    return fx;
+  }
+
+  // Один светлячок: появляется, покачивается по дуге, мерцает и гаснет
+  function firefly(layer: HTMLElement, x: number, y: number, angle: number, dist: number, size: number, ms: number) {
+    const el = document.createElement('span');
+    el.className = 'firefly';
+    el.style.width = `${size}px`;
+    el.style.height = `${size}px`;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    layer.appendChild(el);
+
+    const ex = Math.cos(angle) * dist;
+    const ey = Math.sin(angle) * dist;
+    const sway = (Math.random() - 0.5) * dist * 0.7; // боковое покачивание
+    const sx = -Math.sin(angle) * sway;
+    const sy = Math.cos(angle) * sway;
+    const at = (px: number, py: number, s: number) =>
+      `translate(-50%, -50%) translate(${px}px, ${py}px) scale(${s})`;
+
+    const anim = el.animate(
+      [
+        { opacity: 0, transform: at(0, 0, 0.3), offset: 0 },
+        { opacity: 1, transform: at(ex * 0.45 + sx, ey * 0.45 + sy, 1), offset: 0.3 },
+        { opacity: 0.4, transform: at(ex * 0.75 - sx * 0.4, ey * 0.75 - sy * 0.4, 0.9), offset: 0.6 },
+        { opacity: 0.9, transform: at(ex * 0.9, ey * 0.9, 0.8), offset: 0.78 },
+        { opacity: 0, transform: at(ex, ey, 0.3), offset: 1 },
+      ],
+      { duration: ms, easing: 'ease-out', fill: 'forwards' },
+    );
+    anim.onfinish = () => el.remove();
+  }
+
+  // Облако светлячков, расходящихся от точки (x, y) на небольшое расстояние
+  function fireflies(x: number, y: number, count: number, minDist: number, maxDist: number) {
+    if (reduceMotion.matches) return;
+    const layer = fxLayer();
+    if (!layer) return;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = minDist + Math.random() * (maxDist - minDist);
+      firefly(layer, x, y, angle, dist, 3 + Math.random() * 4, 1000 + Math.random() * 900);
+    }
+  }
+
+  // ---------- Открытие и закрытие ----------
+
+  // Круг раскрывается из центра кнопки, и оттуда же разлетаются светлячки
+  function openWorld(dialog: HTMLDialogElement, from: { x: number; y: number } | null) {
+    if (current || busy) return;
+    current = dialog;
+    origin = from ?? screenCenter();
+    dialog.style.setProperty('--x', `${origin.x}px`);
+    dialog.style.setProperty('--y', `${origin.y}px`);
+    root.classList.add('is-locked');
+    dialog.classList.remove('open');
+    dialog.showModal();
+    const scroller = dialog.querySelector<HTMLElement>('.dialog-scroll');
+    if (scroller) scroller.scrollTop = 0;
+    void dialog.offsetWidth; // даём браузеру нарисовать начальное состояние (точку)
+    dialog.classList.add('open');
+    if (from) fireflies(origin.x, origin.y, 18, 50, 170);
+  }
+
+  // Круг схлопывается в ту же точку, затем оттуда разлетаются светлячки
+  function hideDialog() {
+    const dialog = current;
+    if (!dialog || busy || !dialog.open) return;
+    busy = true;
+    const point = origin;
+    let finished = false;
+
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      dialog.removeEventListener('transitionend', onEnd);
+      window.clearTimeout(timer);
+      dialog.close();
+      root.classList.remove('is-locked');
+      current = null;
+      busy = false;
+      fireflies(point.x, point.y, 26, 60, 190);
+    };
+    const onEnd = (e: TransitionEvent) => {
+      if (e.target === dialog && e.propertyName === 'clip-path') done();
+    };
+    const timer = window.setTimeout(done, CLOSE_FALLBACK_MS);
+
+    dialog.addEventListener('transitionend', onEnd);
+    dialog.classList.remove('open');
+    if (reduceMotion.matches) done();
+  }
+
+  // Закрытие по кнопке, Esc или скроллу
+  function requestClose() {
+    if (!current || busy) return;
+    if (pushed) {
+      pushed = false;
+      history.back(); // дальше сработает popstate и закроет окно
+    } else {
+      history.replaceState(null, '', location.pathname + location.search);
+      hideDialog();
+    }
+  }
+
+  // Кнопки «Подробнее»
+  document.querySelectorAll<HTMLButtonElement>('[data-open]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const dialog = findDialog(button.dataset.open ?? '');
+      if (!dialog || current || busy) return;
+      const r = button.getBoundingClientRect();
+      history.pushState(null, '', `#${dialog.dataset.world}`);
+      pushed = true;
+      openWorld(dialog, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    });
+  });
+
+  dialogs.forEach((dialog) => {
+    dialog.querySelector('[data-close]')?.addEventListener('click', requestClose);
+
+    // Esc: вместо мгновенного закрытия запускаем нашу анимацию
+    dialog.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      requestClose();
+    });
+
+    // Сильная прокрутка за верхний или нижний край закрывает окно
+    const scroller = dialog.querySelector<HTMLElement>('.dialog-scroll');
+    if (!scroller) return;
+    let over = 0;
+    let resetTimer: number | undefined;
+    scroller.addEventListener(
+      'wheel',
+      (e) => {
+        const atTop = scroller.scrollTop <= 0;
+        const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+        if ((e.deltaY < 0 && atTop) || (e.deltaY > 0 && atBottom)) {
+          over += Math.abs(e.deltaY);
+          window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(() => (over = 0), 400);
+          if (over > CLOSE_SCROLL_DISTANCE) {
+            over = 0;
+            requestClose();
+          }
+        } else {
+          over = 0;
+        }
+      },
+      { passive: true },
+    );
+  });
+
+  // Кнопки «назад» и «вперёд» в браузере
+  window.addEventListener('popstate', () => {
+    const dialog = findDialog(location.hash.slice(1));
+    if (dialog && !current) {
+      pushed = true;
+      openWorld(dialog, null);
+    } else if (!dialog && current) {
+      hideDialog();
+    }
+  });
+
+  // Если страницу открыли по ссылке вида /ru/#bubbleee (без эффекта, из центра экрана)
+  const initial = findDialog(location.hash.slice(1));
+  if (initial) openWorld(initial, null);
+</script>
+
+<style>
+  .worlds-head {
+    padding: 8rem clamp(1rem, 8vw, 8rem) 3rem;
+  }
+
+  .worlds-head h2 {
+    margin: 0 0 1rem;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 400;
+  }
+
+  .worlds-head p {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  /* Каждый блок плавно растворяется в цвет соседей сверху и снизу */
+  .block {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    color: var(--w-text);
+    background: linear-gradient(
+      180deg,
+      var(--top) 0%,
+      var(--w-bg) 24%,
+      var(--w-bg) 76%,
+      var(--bottom) 100%
+    );
+  }
+
+
+
+  /* Ряд из трёх миров */
+  .worlds-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tile {
+    min-height: 70svh;
+    padding: 5rem clamp(1rem, 3vw, 3rem);
+  }
+
+  .tile h3 {
+    font-size: clamp(1.6rem, 3.2vw, 2.6rem);
+  }
+
+  /* Широкие полосы: тексты чередуются слева и справа */
+  .strip {
+    min-height: 80svh;
+    padding: 5rem clamp(1rem, 8vw, 8rem);
+  }
+
+  .strip h3 {
+    font-size: clamp(2rem, 6vw, 4.5rem);
+  }
+
+  .strip[data-side='right'] {
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  .strip[data-side='right'] .summary {
+    margin-left: auto;
+  }
+
+  .strip[data-side='right'] .actions {
+    justify-content: flex-end;
+  }
+
+  @media (max-width: 800px) {
+    .worlds-row {
+      grid-template-columns: 1fr;
+    }
+    .tile {
+      min-height: 60svh;
+    }
+    .strip[data-side='right'] {
+      justify-content: flex-start;
+      text-align: left;
+    }
+    .strip[data-side='right'] .summary {
+      margin-left: 0;
+    }
+    .strip[data-side='right'] .actions {
+      justify-content: flex-start;
+    }
+  }
+
+  .kind {
+    margin: 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--w-accent);
+  }
+
+  .block h3 {
+    margin: 0.5rem 0 1rem;
+    font-family: var(--w-font);
+    font-weight: var(--w-weight);
+  }
+
+  .summary {
+    max-width: 32rem;
+    margin: 0;
+    color: var(--w-muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-top: 2rem;
+  }
+
+  .more,
+  .channel {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.9rem 1.8rem;
+    border: 1px solid var(--w-accent);
+    border-radius: 999px;
+    background: none;
+    color: var(--w-accent);
+    font: inherit;
+    font-size: 0.8rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      background 0.3s ease,
+      color 0.3s ease;
+  }
+
+  .channel {
+    padding: 0.9rem 1.4rem;
+    border-color: var(--w-muted);
+    color: var(--w-muted);
+  }
+
+  .channel svg {
+    width: 1.4rem;
+    height: 1.4rem;
+    flex: none;
+  }
+
+  .more:hover,
+  .more:focus-visible {
+    background: var(--w-accent);
+    color: var(--w-bg);
+  }
+
+  .channel:hover,
+  .channel:focus-visible {
+    background: var(--w-accent);
+    border-color: var(--w-accent);
+    color: var(--w-bg);
+  }
+
+  /* Список проектов внутри панели мира */
+  .projects {
+    display: grid;
+    gap: 0.75rem;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .projects li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .project-link {
+    flex: 1 1 auto;
+    padding: 0.8rem 1.2rem;
+    border: 1px solid var(--w-accent);
+    border-radius: 999px;
+    background: none;
+    color: var(--w-accent);
+    font: inherit;
+    font-size: 0.95rem;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background 0.3s ease,
+      color 0.3s ease;
+  }
+
+  .project-link:hover,
+  .project-link:focus-visible {
+    background: var(--w-accent);
+    color: var(--w-bg);
+  }
+
+  .channel-icon {
+    flex: none;
+    padding: 0.8rem;
+  }
+  
+  /* Окно с подробностями: круг из центра кнопки. Скорость одинаковая в обе стороны. */
+  .world-dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: var(--w-bg);
+    color: var(--w-text);
+    clip-path: circle(0px at var(--x, 50%) var(--y, 50%));
+    transition: clip-path 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  .world-dialog.open {
+    clip-path: circle(150vmax at var(--x, 50%) var(--y, 50%));
+  }
+
+  .world-dialog::backdrop {
+    background: transparent;
+  }
+
+  .dialog-scroll {
+    height: 100%;
+    overflow-y: auto;
+    padding: 6rem clamp(1rem, 8vw, 8rem) 4rem;
+  }
+
+  .dialog-content {
+    max-width: 60rem;
+  }
+
+  .dialog-content h2 {
+    margin: 0.5rem 0 1.5rem;
+    font-family: var(--w-font);
+    font-size: clamp(2.2rem, 6vw, 4.5rem);
+    font-weight: var(--w-weight);
+  }
+
+  .dialog-content .actions {
+    margin-top: 0;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    margin: 2.5rem 0 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--w-accent);
+  }
+
+  .details {
+    max-width: 38rem;
+    margin: 0 0 1rem;
+    color: var(--w-muted);
+  }
+
+  .role {
+    display: grid;
+    gap: 0.6rem;
+    max-width: 38rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .role li {
+    position: relative;
+    padding-left: 1.5rem;
+  }
+
+  .role li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.6em;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--w-accent);
+  }
+
+  .media {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    margin-top: 2rem;
+    border: 1px dashed var(--w-muted);
+    color: var(--w-muted);
+    font-size: 0.9rem;
+  }
+
+  .close {
+    position: fixed;
+    top: 1.25rem;
+    right: clamp(1rem, 4vw, 3rem);
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--w-accent);
+    border-radius: 50%;
+    background: var(--w-bg);
+    color: var(--w-accent);
+    cursor: pointer;
+  }
+
+  .close svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .close:hover,
+  .close:focus-visible {
+    background: var(--w-accent);
+    color: var(--w-bg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .world-dialog {
+      transition: none;
+    }
+  }
+</style>
+
+<!-- Слой и светлячки создаются скриптом, поэтому стили глобальные -->
+<style is:global>
+  html {
+    scrollbar-gutter: stable;
+  }
+  html.is-locked {
+    overflow: hidden;
+  }
+
+  #magic-fx {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .firefly {
+    position: fixed;
+    border-radius: 50%;
+    background: #f3dcb8;
+    box-shadow: 0 0 8px 2px rgba(240, 190, 120, 0.85);
+    pointer-events: none;
+  }
+</style>

@@ -1,0 +1,620 @@
+---
+import { translations, type Lang } from '../i18n/translations';
+import Worlds from './Worlds.astro';
+import HeroFlare from './HeroFlare.astro';
+import LangSwitcher from './LangSwitcher.astro';
+import About from './About.astro';
+import Contacts from './Contacts.astro';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = translations[lang];
+const otherLang = lang === 'ru' ? 'en' : 'ru';
+---
+
+<header class="site-header">
+  <nav class="nav" aria-label="Main">
+    <a href="#home">{t.nav.home}</a>
+    <a href="#works">{t.nav.works}</a>
+    <a href="#about">{t.nav.about}</a>
+    <a href="#contact">{t.nav.contact}</a>
+  </nav>
+  <a class="lang-switch" href={`/${otherLang}/`} hreflang={otherLang} lang={otherLang}>
+    {otherLang.toUpperCase()}
+  </a>
+</header>
+<LangSwitcher />
+
+
+<main>
+    <section id="home" class="section hero">
+            <div class="hero-bg" aria-hidden="true">
+      <div class="hero-stage">
+        <img
+          src="/images/hero.webp"
+          srcset="/images/hero-1280.webp 1280w, /images/hero.webp 1920w"
+          sizes="100vw"
+          width="1920"
+          height="1080"
+          alt=""
+          fetchpriority="high"
+        />
+      </div>
+      <div class="hero-blurwrap">
+        <div class="hero-stage">
+          <img src="/images/hero-blur.webp" width="960" height="540" alt="" />
+        </div>
+      </div>
+      <HeroFlare />
+      <div class="hero-shade"></div>
+      <div class="hero-fade"></div>
+    </div>
+    <h1>{t.hero.name}</h1>
+    <p class="role">{t.hero.role}</p>
+    <p class="tagline">{t.hero.tagline}</p>
+    <a class="explore" href="#works">{t.hero.explore}</a>
+  </section>
+
+  <Worlds lang={lang} />
+
+  <section id="about" class="section">
+    <h2>{t.about.title}</h2>
+    <p class="placeholder">{t.about.placeholder}</p>
+    <About lang={lang} />
+  </section>
+
+  <Contacts lang={lang} />
+</main>
+
+<div id="scroll-dock" class="dock">
+  <svg class="mouse" viewBox="0 0 24 36" aria-hidden="true">
+    <rect x="3" y="2" width="18" height="30" rx="9" fill="none" stroke="currentColor" stroke-width="1.5" />
+    <line class="wheel" x1="12" y1="8" x2="12" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+  </svg>
+  <a
+    id="scroll-hint"
+    class="scroll-hint"
+    href="#works"
+    aria-label={t.hero.scroll}
+    data-label-down={t.hero.scroll}
+    data-label-up={t.hero.top}
+  >
+    <span class="label">{t.hero.scroll}</span>
+    <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </a>
+</div>
+
+<script>
+  const dock = document.getElementById('scroll-dock');
+  const hint = document.getElementById('scroll-hint');
+
+  if (dock && hint) {
+    
+    const threshold = 80; // на сколько пикселей нужно прокрутить, чтобы кнопка улетела
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    let scrolled = false; // какое состояние кнопки показано сейчас
+    let busy = false; // идёт ли анимация
+    let rafId = 0;
+    let safetyTimer: number | undefined;
+    let lastX = 0;
+    let lastY = 0;
+
+    const setLabels = () => {
+      hint.setAttribute('href', scrolled ? '#home' : '#works');
+      hint.setAttribute('aria-label', (scrolled ? hint.dataset.labelUp : hint.dataset.labelDown) ?? '');
+    };
+
+    // Одна искра магического следа
+    const spawnSpark = (x: number, y: number) => {
+      const spark = document.createElement('span');
+      const size = 3 + Math.random() * 5;
+      spark.className = 'scroll-spark';
+      spark.style.width = `${size}px`;
+      spark.style.height = `${size}px`;
+      spark.style.left = `${x + (Math.random() - 0.5) * 8}px`;
+      spark.style.top = `${y + (Math.random() - 0.5) * 8}px`;
+      spark.style.setProperty('--dx', `${(Math.random() - 0.5) * 24}px`);
+      spark.style.setProperty('--dy', `${-8 - Math.random() * 22}px`);
+      spark.addEventListener('animationend', () => spark.remove());
+      document.body.appendChild(spark);
+    };
+
+    // Пока шарик летит, оставляем искры там, где он находится
+    const trail = () => {
+      if (!busy) return;
+      const r = hint.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      if (Math.hypot(x - lastX, y - lastY) > 7) {
+        spawnSpark(x, y);
+        lastX = x;
+        lastY = y;
+      }
+      rafId = requestAnimationFrame(trail);
+    };
+
+    const finish = () => {
+      busy = false;
+      cancelAnimationFrame(rafId);
+      window.clearTimeout(safetyTimer);
+      if (!scrolled) dock.classList.remove('go-up'); // вернулись в исходное состояние
+      sync();
+    };
+
+    const play = (down: boolean) => {
+      busy = true;
+      scrolled = down;
+      setLabels();
+
+      // сбрасываем прошлую анимацию и запускаем новую
+      dock.classList.remove('go-down', 'go-up', 'instant');
+      void hint.offsetWidth;
+      dock.classList.add(down ? 'go-down' : 'go-up');
+
+      if (!reduceMotion.matches) {
+        const r = hint.getBoundingClientRect();
+        lastX = r.left + r.width / 2;
+        lastY = r.top + r.height / 2;
+        rafId = requestAnimationFrame(trail);
+      }
+
+      // страховка: если событие окончания анимации не придёт
+      window.clearTimeout(safetyTimer);
+      safetyTimer = window.setTimeout(finish, 4000);
+    };
+
+    function sync() {
+      if (busy) return;
+      const shouldBeScrolled = window.scrollY > threshold;
+      if (shouldBeScrolled !== scrolled) play(shouldBeScrolled);
+    }
+
+    hint.addEventListener('animationend', (e) => {
+      if (e.target !== hint || !busy) return;
+      finish();
+    });
+
+    window.addEventListener('scroll', sync, { passive: true });
+
+    // Если страницу обновили, когда она уже была прокручена, сразу показываем стрелку без полёта
+    if (window.scrollY > threshold) {
+      scrolled = true;
+      setLabels();
+      dock.classList.add('instant', 'go-down');
+    }
+  }
+</script>
+
+<style>
+  .site-header {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.5rem clamp(1rem, 4vw, 3rem);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(0.75rem, 2vw, 2rem);
+  }
+
+  .lang-switch {
+    border: 1px solid var(--muted);
+    padding: 0.3rem 0.8rem;
+  }
+
+  .section {
+    min-height: 100svh;
+    padding: 8rem clamp(1rem, 8vw, 8rem) 4rem;
+  }
+
+     .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    container-type: size;
+  }
+
+  /* «Сцена» 16:9, закрывающая весь экран. Картинка, слои и блик лежат внутри. */
+  .hero-stage {
+    --ox: 0.7; /* 0 = левый край кадра, 1 = правый */
+    --oy: 0.15; /* 0 = верх кадра, 1 = низ */
+    --sw: max(100cqw, calc(100cqh * 16 / 9));
+    --sh: max(100cqh, calc(100cqw * 9 / 16));
+    position: absolute;
+    width: var(--sw);
+    height: var(--sh);
+    left: calc((100cqw - var(--sw)) * var(--ox));
+    top: calc((100cqh - var(--sh)) * var(--oy));
+  }
+
+  .hero-stage img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Затемнение слева, чтобы текст хорошо читался */
+  .hero-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgba(18, 21, 29, 0.8) 0%,
+      rgba(18, 21, 29, 0.45) 35%,
+      transparent 65%
+    );
+  }
+
+    /* Размытая копия картинки, которая проявляется к низу экрана */
+  .hero-blurwrap {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    container-type: size;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 60%, #000 92%);
+    mask-image: linear-gradient(to bottom, transparent 60%, #000 92%);
+  }
+
+  /* Плавный уход картинки в цвет фона сайта */
+  .hero-fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 40%;
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(11, 13, 18, 0.6) 60%,
+      var(--bg) 100%
+    );
+  }
+
+  @media (max-width: 700px) {
+    .hero-stage {
+      --ox: 0.62;
+    }
+    .hero-shade {
+      background: rgba(18, 21, 29, 0.55);
+    }
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(3rem, 10vw, 7rem);
+    font-weight: 400;
+    letter-spacing: 0.15em;
+  }
+
+  h2 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 400;
+    margin: 0 0 1rem;
+  }
+
+  .role {
+    margin: 0.5rem 0 2rem;
+    letter-spacing: 0.4em;
+  }
+
+  .tagline {
+    max-width: 22rem;
+    color: var(--muted);
+  }
+
+  .explore {
+    margin-top: 2rem;
+    letter-spacing: 0.3em;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .placeholder {
+    color: var(--muted);
+  }
+
+  /* ---------- Кнопка прокрутки ---------- */
+
+  .dock {
+    --box-w: 14rem; /* ширина кнопки */
+    --box-h: 3.25rem; /* высота кнопки и диаметр круга со стрелкой */
+    --edge: 1.5rem; /* отступ круга от края экрана */
+    --dur: 2.4s; /* длительность всей анимации */
+    --accent-light: #f3dcb8;
+    --glow: 240, 190, 120;
+    display: contents;
+  }
+
+  .dock.instant {
+    --dur: 0.01s;
+  }
+
+  .scroll-hint {
+    position: fixed;
+    left: 50%;
+    bottom: calc(2rem + var(--box-h) / 2);
+    z-index: 20;
+    translate: -50% 50%; /* left и bottom задают центр кнопки */
+    width: var(--box-w);
+    height: var(--box-h);
+    overflow: hidden;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    background: rgba(18, 21, 29, 0.55);
+    color: var(--text);
+    transition:
+      background 0.3s ease,
+      color 0.3s ease;
+  }
+
+  .scroll-hint:hover,
+  .scroll-hint:focus-visible {
+    color: var(--accent);
+    background: rgba(201, 162, 122, 0.12);
+  }
+
+  .scroll-hint:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 6px;
+  }
+
+  .mouse {
+    position: fixed;
+    left: 50%;
+    bottom: calc(2rem + var(--box-h) + 0.75rem);
+    z-index: 20;
+    translate: -50% 0;
+    width: 1.4rem;
+    height: 2.1rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .wheel {
+    animation: wheel 1.8s ease-in-out infinite;
+  }
+
+  /* Подпись и стрелка закреплены строго по центру кнопки */
+  .label,
+  .arrow {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+  }
+
+  .label {
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    animation: blink 3s ease-in-out infinite;
+  }
+
+  .arrow {
+    width: 1.4rem;
+    height: 1.4rem;
+    opacity: 0;
+  }
+
+  /* Полёт вниз-вправо и обратно (обратный полёт = та же анимация, проигранная в обратную сторону) */
+  .dock.go-down .scroll-hint {
+    animation:
+      hint-x var(--dur) both,
+      hint-y var(--dur) both,
+      hint-morph var(--dur) both;
+  }
+
+  .dock.go-up .scroll-hint {
+    animation:
+      hint-x var(--dur) both reverse,
+      hint-y var(--dur) both reverse,
+      hint-morph var(--dur) both reverse;
+  }
+
+  .dock.go-down .label {
+    animation: hint-label var(--dur) both;
+  }
+  .dock.go-up .label {
+    animation: hint-label var(--dur) both reverse;
+  }
+
+  .dock.go-down .arrow {
+    animation: hint-arrow var(--dur) both;
+  }
+  .dock.go-up .arrow {
+    animation: hint-arrow var(--dur) both reverse;
+  }
+
+  .dock.go-down .mouse {
+    animation: hint-mouse var(--dur) both;
+  }
+  .dock.go-up .mouse {
+    animation: hint-mouse var(--dur) both reverse;
+  }
+
+  /* Горизонталь: плавно от центра экрана к правому краю */
+  @keyframes hint-x {
+    0%,
+    20% {
+      left: 50%;
+      animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
+    }
+    78%,
+    100% {
+      left: calc(100% - var(--edge) - var(--box-h) / 2);
+    }
+  }
+
+  /* Вертикаль: две волны (вверх, вниз, вверх, вниз), затем спуск в угол. Вместе с движением вправо это даёт извилистый путь. */
+  @keyframes hint-y {
+    0%,
+    20% {
+      bottom: calc(2rem + var(--box-h) / 2);
+      animation-timing-function: ease-in-out;
+    }
+    31% {
+      bottom: 38vh;
+      animation-timing-function: ease-in-out;
+    }
+    42% {
+      bottom: 16vh;
+      animation-timing-function: ease-in-out;
+    }
+    54% {
+      bottom: 32vh;
+      animation-timing-function: ease-in-out;
+    }
+    66% {
+      bottom: 12vh;
+      animation-timing-function: ease-in-out;
+    }
+    78%,
+    100% {
+      bottom: calc(var(--edge) + var(--box-h) / 2);
+    }
+  }
+
+  /* Форма: рамка -> светящийся шарик -> круг со стрелкой */
+  @keyframes hint-morph {
+    0% {
+      width: var(--box-w);
+      height: var(--box-h);
+      background: rgba(18, 21, 29, 0.55);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 0 rgba(var(--glow), 0);
+      animation-timing-function: ease-in-out;
+    }
+    20%,
+    78% {
+      width: 1rem;
+      height: 1rem;
+      background: var(--accent-light);
+      border-color: var(--accent-light);
+      box-shadow: 0 0 0.9rem 0.3rem rgba(var(--glow), 0.8);
+      animation-timing-function: ease-out;
+    }
+    100% {
+      width: var(--box-h);
+      height: var(--box-h);
+      background: rgba(18, 21, 29, 0.55);
+      border-color: var(--accent);
+      box-shadow: 0 0 0.75rem 0 rgba(var(--glow), 0.25);
+    }
+  }
+
+  @keyframes hint-label {
+    0% {
+      opacity: 1;
+    }
+    12%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes hint-arrow {
+    0%,
+    82% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes hint-mouse {
+    0% {
+      opacity: 1;
+    }
+    10%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes blink {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes wheel {
+    0% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    70% {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+    100% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dock {
+      --dur: 0.01s;
+    }
+    .label,
+    .wheel {
+      animation: none;
+    }
+  }
+</style>
+
+<!-- Искры создаются скриптом, поэтому стиль глобальный -->
+<style is:global>
+  .scroll-spark {
+    position: fixed;
+    z-index: 19;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: #f3dcb8;
+    box-shadow: 0 0 8px 2px rgba(240, 190, 120, 0.7);
+    pointer-events: none;
+    animation: scroll-spark-fade 0.8s ease-out forwards;
+  }
+
+  @keyframes scroll-spark-fade {
+    from {
+      opacity: 0.9;
+      transform: translate(0, 0) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translate(var(--dx), var(--dy)) scale(0.2);
+    }
+  }
+</style>

@@ -1,0 +1,114 @@
+---
+// Переключение языка без перезагрузки страницы.
+// Страницы /ru/ и /en/ построены одинаково, поэтому при нажатии на кнопку языка
+// мы в фоне загружаем другую версию и просто подставляем в текущую страницу новые тексты.
+// Позиция прокрутки, открытое окно проекта и анимации остаются как есть.
+// Если что-то пойдёт не так, откроется обычная страница другого языка.
+---
+
+<script>
+  const ROOTS = 'header, main, #scroll-dock, dialog'; // части страницы, в которых меняем тексты
+  const ATTRS = ['aria-label', 'alt', 'title', 'hreflang', 'lang', 'data-label-down', 'data-label-up'];
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT']);
+  const pages = new Map<string, Promise<Document>>();
+
+  // Загружаем другую версию страницы (результат запоминаем, чтобы переключение было мгновенным)
+  function load(url: string): Promise<Document> {
+    let page = pages.get(url);
+    if (!page) {
+      page = fetch(url)
+        .then((res) => {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.text();
+        })
+        .then((html) => new DOMParser().parseFromString(html, 'text/html'));
+      page.catch(() => pages.delete(url)); // при ошибке попробуем заново в следующий раз
+      pages.set(url, page);
+    }
+    return page;
+  }
+
+  // Дочерние узлы, которые сравниваем: элементы и непустой текст
+  const kids = (node: Node) =>
+    Array.from(node.childNodes).filter((c) =>
+      c.nodeType === 1 ? !SKIP.has((c as Element).tagName) : c.nodeType === 3 && (c.nodeValue ?? '').trim() !== '',
+    );
+
+  // Копируем тексты из новой версии в текущую страницу (структура у них одинаковая)
+  function sync(cur: Node, next: Node) {
+    if (cur.nodeType === 3) {
+      if (cur.nodeValue !== next.nodeValue) cur.nodeValue = next.nodeValue;
+      return;
+    }
+    const a = cur as Element;
+    const b = next as Element;
+
+    for (const name of ATTRS) {
+      if (name === 'aria-label' && a.id === 'scroll-hint') continue; // эту подпись меняет скрипт прокрутки
+      const value = b.getAttribute(name);
+      if (value !== null && value !== a.getAttribute(name)) a.setAttribute(name, value);
+    }
+    if (a.classList.contains('lang-switch')) {
+      const href = b.getAttribute('href');
+      if (href) a.setAttribute('href', href);
+    }
+
+    const ka = kids(a);
+    const kb = kids(b);
+    if (ka.length !== kb.length) {
+      console.warn('[lang] структура отличается, блок пропущен:', a);
+      return;
+    }
+    ka.forEach((node, i) => {
+      const other = kb[i];
+      if (other) sync(node, other);
+    });
+  }
+
+  async function switchTo(url: URL) {
+    const doc = await load(url.href);
+    const now = Array.from(document.querySelectorAll(ROOTS));
+    const next = Array.from(doc.querySelectorAll(ROOTS));
+    if (now.length !== next.length) throw new Error('structure differs');
+
+    now.forEach((root, i) => {
+      const other = next[i];
+      if (other) sync(root, other);
+    });
+
+    document.title = doc.title;
+    document.documentElement.lang = doc.documentElement.lang;
+    const description = doc.querySelector('meta[name="description"]')?.getAttribute('content');
+    if (description) document.querySelector('meta[name="description"]')?.setAttribute('content', description);
+
+    // Адрес в строке браузера меняется на адрес нового языка, страница при этом не перезагружается
+    history.replaceState(null, '', url.pathname + url.search + location.hash);
+
+    // Подпись кнопки прокрутки зависит от того, где сейчас страница: обновляем её для нового языка
+    const hint = document.getElementById('scroll-hint');
+    if (hint) {
+      const up = hint.getAttribute('href') === '#home';
+      hint.setAttribute('aria-label', (up ? hint.dataset.labelUp : hint.dataset.labelDown) ?? '');
+    }
+    document.dispatchEvent(new Event('langchange'));
+  }
+
+  document.addEventListener('click', (e) => {
+    const link = (e.target as Element | null)?.closest<HTMLAnchorElement>('a.lang-switch');
+    if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    switchTo(new URL(link.href, location.href)).catch(() => {
+      location.href = link.href; // запасной вариант: обычный переход
+    });
+  });
+
+  // Заранее загружаем другой язык, чтобы переключение было мгновенным
+  const prefetch = () => {
+    const link = document.querySelector<HTMLAnchorElement>('a.lang-switch');
+    if (link) load(link.href).catch(() => {});
+  };
+  document.addEventListener('pointerover', (e) => {
+    if ((e.target as Element | null)?.closest('a.lang-switch')) prefetch();
+  });
+  window.setTimeout(prefetch, 1500);
+</script>

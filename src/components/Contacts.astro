@@ -1,0 +1,601 @@
+---
+import type { Lang } from '../i18n/translations';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+
+// ---------- Контакты: меняй здесь ----------
+const EMAIL = 'kisaddf124das@gmail.com';
+const TG = 'F4ntaz1'; // ник в Telegram без @
+const QR = '/images/contacts/telegram-qr.svg'; // QR-код (картинка лежит в public/images/contacts/)
+
+const gmailUrl = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + EMAIL; // новое письмо в Gmail сразу мне
+const mailtoUrl = 'mailto:' + EMAIL;
+const tgUrl = 'https://t.me/' + TG;
+
+const copy = {
+  ru: {
+    title: 'Контакты',
+    lead: 'Расскажите о проекте, задачах и сроках: отвечу и обсудим сотрудничество.',
+    formats: ['Удалённая работа', 'Почасовые проекты', 'Проекты с фиксированной ценой', 'Долгосрочное сотрудничество'],
+    telegram: 'Telegram',
+    email: 'Почта',
+    close: 'Закрыть',
+    tgTitle: 'Написать в Telegram',
+    tgHint: 'Наведите камеру телефона на код или откройте чат кнопкой.',
+    tgOpen: 'Открыть Telegram',
+    tgCopy: 'Скопировать ник',
+    mailTitle: 'Написать на почту',
+    mailHint: 'Откроется Gmail с новым письмом мне. Если вы пользуетесь другой почтой, нажмите «В почтовой программе».',
+    gmail: 'Открыть в Gmail',
+    mailto: 'В почтовой программе',
+    mailCopy: 'Скопировать адрес',
+    copied: 'Скопировано',
+  },
+  en: {
+    title: 'Contact',
+    lead: "Tell me about your project, tasks and deadlines, and I'll reply so we can discuss working together.",
+    formats: ['Remote work', 'Hourly projects', 'Fixed-price projects', 'Long-term collaboration'],
+    telegram: 'Telegram',
+    email: 'Email',
+    close: 'Close',
+    tgTitle: 'Message me on Telegram',
+    tgHint: 'Point your phone camera at the code or open the chat with the button.',
+    tgOpen: 'Open Telegram',
+    tgCopy: 'Copy username',
+    mailTitle: 'Send an email',
+    mailHint: 'Gmail will open with a new message to me. If you use another mail service, choose "In mail app".',
+    gmail: 'Open in Gmail',
+    mailto: 'In mail app',
+    mailCopy: 'Copy address',
+    copied: 'Copied',
+  },
+}[lang];
+---
+
+<section id="contact" class="contact" aria-labelledby="contact-title">
+  <div class="contact-inner">
+    <h2 id="contact-title">{copy.title}</h2>
+    <p class="lead">{copy.lead}</p>
+    <ul class="formats">
+      {copy.formats.map((f) => <li>{f}</li>)}
+    </ul>
+
+    <div class="orbs">
+      <button type="button" class="orb" data-contact-open="telegram">
+        <span class="ring">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l6.5 2.3 2.5 6.7 2.4-4.4L21 3z" /><path d="M9.5 12.8L21 3" /></svg>
+        </span>
+        <span class="orb-name">{copy.telegram}</span>
+        <span class="orb-sub">@{TG}</span>
+      </button>
+      <button type="button" class="orb" data-contact-open="email">
+        <span class="ring">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="M3.8 7.6l8.2 6 8.2-6" /></svg>
+        </span>
+        <span class="orb-name">{copy.email}</span>
+        <span class="orb-sub">{EMAIL}</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- Окно Telegram -->
+<dialog class="contact-dialog" data-contact="telegram" aria-labelledby="ct-tg-title">
+  <button type="button" class="ct-close" aria-label={copy.close} data-ct-close>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+  </button>
+  <div class="ct-wrap">
+    <div class="ct-card">
+      <h3 id="ct-tg-title">{copy.tgTitle}</h3>
+      <p class="ct-hint">{copy.tgHint}</p>
+      <img class="ct-qr" src={QR} width="260" height="260" alt={'QR Telegram @' + TG} />
+      <p class="ct-value">@{TG}</p>
+      <div class="ct-actions">
+        <a class="ct-btn ct-primary" href={tgUrl} target="_blank" rel="noopener noreferrer">{copy.tgOpen}</a>
+        <button type="button" class="ct-btn" data-copy={'@' + TG}>
+          <span class="lbl">{copy.tgCopy}</span><span class="done">{copy.copied}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Окно почты -->
+<dialog class="contact-dialog" data-contact="email" aria-labelledby="ct-mail-title">
+  <button type="button" class="ct-close" aria-label={copy.close} data-ct-close>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+  </button>
+  <div class="ct-wrap">
+    <div class="ct-card">
+      <h3 id="ct-mail-title">{copy.mailTitle}</h3>
+      <p class="ct-hint">{copy.mailHint}</p>
+      <p class="ct-value ct-mail">{EMAIL}</p>
+      <div class="ct-actions">
+        <a class="ct-btn ct-primary" href={gmailUrl} target="_blank" rel="noopener noreferrer">{copy.gmail}</a>
+        <a class="ct-btn" href={mailtoUrl}>{copy.mailto}</a>
+        <button type="button" class="ct-btn" data-copy={EMAIL}>
+          <span class="lbl">{copy.mailCopy}</span><span class="done">{copy.copied}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Слой для искр: выше открытого окна -->
+<div id="contact-fx" popover="manual" aria-hidden="true"></div>
+
+<script>
+  const dialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('.contact-dialog'));
+  const root = document.documentElement;
+  const fx = document.getElementById('contact-fx');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let current: HTMLDialogElement | null = null;
+  let busy = false; // идёт ли закрытие
+  let origin = { x: 0, y: 0 }; // центр иконки, из которой открылось окно
+  let fxTimer: number | undefined;
+
+  // Золотые искры: разлетаются от точки (x, y) и гаснут
+  function sparks(x: number, y: number, count: number, min: number, max: number) {
+    if (reduce.matches || !fx) return;
+    try {
+      if (fx.matches(':popover-open')) fx.hidePopover();
+      fx.showPopover();
+    } catch {
+      return; // старый браузер без popover: искры просто не покажутся
+    }
+    window.clearTimeout(fxTimer);
+    fxTimer = window.setTimeout(() => {
+      try {
+        fx.hidePopover();
+      } catch {
+        // уже закрыт
+      }
+      fx.replaceChildren();
+    }, 2600);
+
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = min + Math.random() * (max - min);
+      const size = 3 + Math.random() * 4;
+      const sway = (Math.random() - 0.5) * dist * 0.7;
+      const ex = Math.cos(angle) * dist;
+      const ey = Math.sin(angle) * dist;
+      const sx = -Math.sin(angle) * sway;
+      const sy = Math.cos(angle) * sway;
+      const at = (px: number, py: number, s: number) => `translate(-50%, -50%) translate(${px}px, ${py}px) scale(${s})`;
+
+      const el = document.createElement('span');
+      el.className = 'ct-spark';
+      el.style.width = `${size}px`;
+      el.style.height = `${size}px`;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      fx.appendChild(el);
+      el.animate(
+        [
+          { opacity: 0, transform: at(0, 0, 0.3), offset: 0 },
+          { opacity: 1, transform: at(ex * 0.45 + sx, ey * 0.45 + sy, 1), offset: 0.3 },
+          { opacity: 0.4, transform: at(ex * 0.75 - sx * 0.4, ey * 0.75 - sy * 0.4, 0.9), offset: 0.6 },
+          { opacity: 0.9, transform: at(ex * 0.9, ey * 0.9, 0.8), offset: 0.78 },
+          { opacity: 0, transform: at(ex, ey, 0.3), offset: 1 },
+        ],
+        { duration: 1000 + Math.random() * 900, easing: 'ease-out', fill: 'forwards' },
+      ).onfinish = () => el.remove();
+    }
+  }
+
+  // Круг раскрывается из центра иконки, и оттуда же разлетаются искры
+  function openDialog(dialog: HTMLDialogElement, x: number, y: number) {
+    if (current || busy) return;
+    current = dialog;
+    origin = { x, y };
+    dialog.style.setProperty('--x', `${x}px`);
+    dialog.style.setProperty('--y', `${y}px`);
+    root.classList.add('ct-locked');
+    dialog.classList.remove('open');
+    dialog.showModal();
+    const wrap = dialog.querySelector<HTMLElement>('.ct-wrap');
+    if (wrap) wrap.scrollTop = 0;
+    void dialog.offsetWidth; // даём браузеру нарисовать начальное состояние (точку)
+    dialog.classList.add('open');
+    sparks(x, y, 18, 50, 170);
+  }
+
+  // Круг схлопывается в ту же точку, затем оттуда разлетаются искры
+  function closeDialog() {
+    const dialog = current;
+    if (!dialog || busy || !dialog.open) return;
+    busy = true;
+    const point = origin;
+    let finished = false;
+
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      dialog.removeEventListener('transitionend', onEnd);
+      window.clearTimeout(timer);
+      dialog.close();
+      root.classList.remove('ct-locked');
+      current = null;
+      busy = false;
+      sparks(point.x, point.y, 26, 60, 190);
+    };
+    const onEnd = (e: TransitionEvent) => {
+      if (e.target === dialog && e.propertyName === 'clip-path') done();
+    };
+    const timer = window.setTimeout(done, 1300); // страховка
+
+    dialog.addEventListener('transitionend', onEnd);
+    dialog.classList.remove('open');
+    if (reduce.matches) done();
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-contact-open]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const dialog = dialogs.find((d) => d.dataset.contact === button.dataset.contactOpen);
+      if (!dialog) return;
+      const target = button.querySelector('.ring') ?? button;
+      const r = target.getBoundingClientRect();
+      openDialog(dialog, r.left + r.width / 2, r.top + r.height / 2);
+    });
+  });
+
+  dialogs.forEach((dialog) => {
+    dialog.querySelector('[data-ct-close]')?.addEventListener('click', closeDialog);
+    dialog.addEventListener('cancel', (e) => {
+      e.preventDefault(); // Esc: запускаем нашу анимацию вместо мгновенного закрытия
+      closeDialog();
+    });
+    // Клик по пустому месту рядом с карточкой тоже закрывает окно
+    dialog.querySelector('.ct-wrap')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeDialog();
+    });
+  });
+
+  // Кнопки «Скопировать»
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const text = button.dataset.copy ?? '';
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const area = document.createElement('textarea');
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+      }
+      button.classList.add('is-copied');
+      window.setTimeout(() => button.classList.remove('is-copied'), 1800);
+    });
+  });
+</script>
+
+<style>
+  .contact {
+    padding: clamp(5rem, 10vw, 9rem) clamp(1rem, 8vw, 8rem) clamp(4rem, 8vw, 7rem);
+    background: var(--bg);
+    color: var(--text);
+    text-align: center;
+  }
+
+  .contact-inner {
+    max-width: 56rem;
+    margin-inline: auto;
+  }
+
+  .contact h2 {
+    margin: 0 0 1.2rem;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    font-weight: 500;
+  }
+
+  .lead {
+    max-width: 36rem;
+    margin: 0 auto 1.6rem;
+    line-height: 1.7;
+    color: #c9c3b8;
+  }
+
+  .formats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    margin: 0 0 3.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .formats li {
+    padding: 0.4rem 1rem;
+    border: 1px solid rgba(201, 162, 122, 0.35);
+    border-radius: 999px;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  /* ---------- Круглые кнопки ---------- */
+
+  .orbs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2.5rem clamp(2rem, 6vw, 5rem);
+  }
+
+  .orb {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .ring {
+    display: grid;
+    place-items: center;
+    width: 5rem;
+    height: 5rem;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    background: rgba(18, 21, 29, 0.55);
+    color: var(--accent);
+    transition:
+      box-shadow 0.4s ease,
+      background 0.3s ease,
+      color 0.3s ease,
+      transform 0.4s ease;
+  }
+
+  .ring svg {
+    width: 2rem;
+    height: 2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .orb:hover .ring,
+  .orb:focus-visible .ring {
+    transform: translateY(-3px);
+    background: rgba(201, 162, 122, 0.14);
+    box-shadow: 0 0 1.5rem rgba(240, 190, 120, 0.35);
+  }
+
+  .orb:focus-visible {
+    outline: none;
+  }
+
+  .orb:focus-visible .ring {
+    outline: 2px solid var(--accent);
+    outline-offset: 5px;
+  }
+
+  .orb-name {
+    margin-top: 0.4rem;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.35rem;
+  }
+
+  .orb-sub {
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------- Окна ---------- */
+
+  .contact-dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    color: var(--text);
+    background:
+      radial-gradient(ellipse at 50% 35%, rgba(201, 162, 122, 0.12), transparent 60%),
+      var(--bg);
+    clip-path: circle(0px at var(--x, 50%) var(--y, 50%));
+    transition: clip-path 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  .contact-dialog.open {
+    clip-path: circle(150vmax at var(--x, 50%) var(--y, 50%));
+  }
+
+  .contact-dialog::backdrop {
+    background: transparent;
+  }
+
+  .ct-wrap {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    overflow-y: auto;
+    padding: 4.5rem 1rem 2rem;
+  }
+
+  .ct-card {
+    width: min(100%, 30rem);
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border: 1px solid rgba(201, 162, 122, 0.4);
+    border-radius: 1.2rem;
+    background: rgba(18, 21, 29, 0.7);
+    text-align: center;
+    box-shadow: 0 0 3rem rgba(0, 0, 0, 0.4);
+  }
+
+  .ct-card h3 {
+    margin: 0 0 0.6rem;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(1.7rem, 4vw, 2.3rem);
+    font-weight: 500;
+  }
+
+  .ct-hint {
+    margin: 0 0 1.4rem;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .ct-qr {
+    display: block;
+    width: min(100%, 16.5rem);
+    height: auto;
+    margin: 0 auto 1.2rem;
+    border-radius: 1rem;
+    box-shadow: 0 0 2rem rgba(240, 190, 120, 0.18);
+  }
+
+  .ct-value {
+    margin: 0 0 1.5rem;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.7rem;
+    color: var(--accent);
+  }
+
+  .ct-mail {
+    font-size: clamp(1.1rem, 4.5vw, 1.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .ct-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.7rem;
+  }
+
+  .ct-btn {
+    display: inline-grid;
+    place-items: center;
+    padding: 0.8rem 1.4rem;
+    border: 1px solid rgba(201, 162, 122, 0.55);
+    border-radius: 999px;
+    background: none;
+    font: inherit;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    cursor: pointer;
+    transition:
+      background 0.3s ease,
+      color 0.3s ease;
+  }
+
+  .ct-btn:hover,
+  .ct-btn:focus-visible,
+  .ct-primary {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  .ct-primary:hover,
+  .ct-primary:focus-visible {
+    background: #dcb892;
+  }
+
+  /* Кнопка «Скопировать»: подпись меняется на «Скопировано» */
+  .ct-btn .lbl,
+  .ct-btn .done {
+    grid-area: 1 / 1;
+    transition: opacity 0.25s ease;
+  }
+
+  .ct-btn .done,
+  .ct-btn.is-copied .lbl {
+    opacity: 0;
+  }
+
+  .ct-btn.is-copied .done {
+    opacity: 1;
+  }
+
+  .ct-close {
+    position: fixed;
+    top: 1.25rem;
+    right: clamp(1rem, 4vw, 3rem);
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--accent);
+    cursor: pointer;
+  }
+
+  .ct-close svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
+  .ct-close:hover,
+  .ct-close:focus-visible {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .contact-dialog,
+    .ring {
+      transition: none;
+    }
+  }
+</style>
+
+<!-- Искры создаются скриптом, поэтому стили глобальные -->
+<style is:global>
+  html.ct-locked {
+    overflow: hidden;
+  }
+
+  #contact-fx {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .ct-spark {
+    position: fixed;
+    border-radius: 50%;
+    background: #f3dcb8;
+    box-shadow: 0 0 8px 2px rgba(240, 190, 120, 0.85);
+    pointer-events: none;
+  }
+</style>
