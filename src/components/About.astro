@@ -1,6 +1,7 @@
 ---
 import type { Lang } from '../i18n/translations';
 import { about, skills, tools, radar, icons, levelOf } from '../data/about';
+import { getBlenderHours } from '../lib/steam';
 
 interface Props {
   lang: Lang;
@@ -8,6 +9,11 @@ interface Props {
 
 const { lang } = Astro.props;
 const c = about[lang];
+
+// Часы в Blender берутся из Steam при сборке сайта; если не вышло, остаётся число из about.ts
+const hours = await getBlenderHours();
+const fmt = (n: number) => new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US').format(n);
+const stats = c.stats.map((s) => (s.hours && hours ? { ...s, value: fmt(hours) } : s));
 
 // ---------- Геометрия пятиугольника ----------
 const CX = 220;
@@ -22,6 +28,22 @@ const rings = [0.25, 0.5, 0.75, 1].map((k) => pts(radar.map((_, i) => point(i, R
 const ends = radar.map((_, i) => point(i, R));
 const dots = radar.map((a, i) => point(i, (R * a.value) / 100));
 const shape = pts(dots);
+const target = pts(radar.map((a, i) => point(i, (R * a.next) / 100)));
+
+// Анимация роста: каждая вершина по очереди тянется к «следующему уровню» и возвращается
+const FRAMES = 20;
+const PERIOD = 11; // секунд на один цикл
+const bump = (f: number, i: number) => {
+  const d = i * 0.06; // вершины стартуют волной
+  const w = 0.62; // доля цикла, в которую вершина растёт и возвращается
+  return f <= d || f >= d + w ? 0 : 0.5 - 0.5 * Math.cos((2 * Math.PI * (f - d)) / w);
+};
+const frame = (j: number) => radar.map((a, i) => point(i, (R * (a.value + (a.next - a.value) * bump(j / FRAMES, i))) / 100));
+const frames = Array.from({ length: FRAMES + 1 }, (_, j) => frame(j));
+const polyFrames = frames.map((f) => pts(f)).join(';');
+const dotX = radar.map((_, i) => frames.map((f) => f[i]![0].toFixed(1)).join(';'));
+const dotY = radar.map((_, i) => frames.map((f) => f[i]![1].toFixed(1)).join(';'));
+const dur = PERIOD + 's';
 const labels = radar.map((a, i) => {
   const [x, y] = point(i, R + 18);
   const anchor = Math.abs(x - CX) < 8 ? 'middle' : x > CX ? 'start' : 'end';
@@ -33,23 +55,30 @@ const labels = radar.map((a, i) => {
 <section id="about" class="about" aria-labelledby="about-title">
   <div class="about-inner">
     <div class="about-left">
-      <p class="eyebrow"><span>03</span><i></i></p>
       <h2 id="about-title">{c.title}</h2>
       {c.intro.map((p) => <p class="lead">{p}</p>)}
 
       <ul class="stats">
-        {c.stats.map((s) => <li><b>{s.value}</b><span>{s.label}</span></li>)}
+        {stats.map((s) => <li><b>{s.value}</b><span>{s.label}</span></li>)}
       </ul>
 
       <figure class="radar">
         <svg viewBox="0 0 440 350" aria-hidden="true">
           {rings.map((p) => <polygon class="ring" points={p} />)}
           {ends.map((e) => <line class="axis" x1={CX} y1={CY} x2={e[0]} y2={e[1]} />)}
-          <polygon class="shape" points={shape} />
-          {dots.map((d) => <circle class="dot" cx={d[0]} cy={d[1]} r="3.5" />)}
+          <polygon class="target" points={target} />
+          <polygon class="shape" points={shape}>
+            <animate attributeName="points" values={polyFrames} dur={dur} repeatCount="indefinite" />
+          </polygon>
+          {dots.map((d, i) => (
+            <circle class="dot" cx={d[0]} cy={d[1]} r="3.5">
+              <animate attributeName="cx" values={dotX[i]} dur={dur} repeatCount="indefinite" />
+              <animate attributeName="cy" values={dotY[i]} dur={dur} repeatCount="indefinite" />
+            </circle>
+          ))}
           {labels.map((l) => <text class="rlabel" x={l.x} y={l.y} text-anchor={l.anchor}>{l.text}</text>)}
         </svg>
-        <figcaption>{c.radarCaption}</figcaption>
+        <figcaption>{c.radarCaption}<span class="legend">{c.radarNote}</span></figcaption>
       </figure>
     </div>
 
@@ -90,6 +119,16 @@ const labels = radar.map((a, i) => {
   const section = document.getElementById('about');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  // Рост пятиугольника идёт, только пока раздел виден (и если не включено «уменьшить движение»)
+  const radarSvg = section?.querySelector<SVGSVGElement>('.radar svg');
+  radarSvg?.pauseAnimations();
+  if (section && radarSvg && !reduce.matches) {
+    new IntersectionObserver(([entry]) => {
+      if (entry && entry.isIntersecting) radarSvg.unpauseAnimations();
+      else radarSvg.pauseAnimations();
+    }).observe(section);
+  }
+
   if (section && 'IntersectionObserver' in window && !reduce.matches) {
     section.classList.add('is-armed');
     new IntersectionObserver(
@@ -118,23 +157,6 @@ const labels = radar.map((a, i) => {
     max-width: 1400px;
     margin-inline: auto;
     align-items: start;
-  }
-
-  .eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin: 0 0 1rem;
-    font-size: 0.8rem;
-    letter-spacing: 0.3em;
-    color: var(--muted);
-  }
-
-  .eyebrow i {
-    width: 4.5rem;
-    height: 1px;
-    background: var(--muted);
-    opacity: 0.6;
   }
 
   .about h2 {
@@ -212,6 +234,16 @@ const labels = radar.map((a, i) => {
       opacity 0.8s ease;
   }
 
+  .target {
+    fill: none;
+    stroke: var(--accent);
+    stroke-opacity: 0.5;
+    stroke-width: 1.2;
+    stroke-dasharray: 5 5;
+    stroke-linejoin: round;
+    transition: opacity 1s ease 0.6s;
+  }
+
   .dot {
     fill: var(--accent);
     transition: opacity 0.8s ease 0.5s;
@@ -230,6 +262,14 @@ const labels = radar.map((a, i) => {
     letter-spacing: 0.3em;
     text-transform: uppercase;
     color: var(--muted);
+  }
+
+  .legend {
+    display: block;
+    margin-top: 0.4rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    text-transform: none;
   }
 
   /* ---------- Навыки ---------- */
@@ -306,7 +346,8 @@ const labels = radar.map((a, i) => {
     opacity: 0;
   }
 
-  .about.is-armed:not(.is-in) .dot {
+  .about.is-armed:not(.is-in) .dot,
+  .about.is-armed:not(.is-in) .target {
     opacity: 0;
   }
 
