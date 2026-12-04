@@ -73,7 +73,7 @@ export const about: Record<
       { value: '5 798', label: 'часов в Blender (Steam)', hours: true }, // число подставляется из Steam, это запасное
     ],
     radarCaption: 'Профиль навыков',
-    radarNote: 'Сплошная линия: сейчас. Пунктир: куда расту.',
+    radarNote: '',
     skillsTitle: 'Навыки',
     toolsTitle: 'Программы',
     alsoTitle: 'Ещё',
