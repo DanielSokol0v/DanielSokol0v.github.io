@@ -29,12 +29,13 @@ export function levelOf(value: number, lang: Lang): string {
 }
 
 // ---------- Пятиугольник (профиль навыков) ----------
-export const radar: { value: number; label: T }[] = [
-  { value: 90, label: { ru: 'Свет и сцены', en: 'Lighting & staging' } },
-  { value: 82, label: { ru: 'Моделирование', en: 'Modeling' } },
-  { value: 75, label: { ru: 'Риги и тех. часть', en: 'Rigging & tech' } },
-  { value: 63, label: { ru: 'Анимация и VFX', en: 'Animation & VFX' } },
-  { value: 72, label: { ru: '2D и постобработка', en: '2D & post' } },
+// value: где я сейчас, next: куда расту (пунктир и анимация роста)
+export const radar: { value: number; next: number; label: T }[] = [
+  { value: 90, next: 94, label: { ru: 'Свет и сцены', en: 'Lighting & staging' } },
+  { value: 82, next: 88, label: { ru: 'Моделирование', en: 'Modeling' } },
+  { value: 75, next: 82, label: { ru: 'Риги и тех. часть', en: 'Rigging & tech' } },
+  { value: 63, next: 72, label: { ru: 'Анимация и VFX', en: 'Animation & VFX' } },
+  { value: 72, next: 80, label: { ru: '2D и постобработка', en: '2D & post' } },
 ];
 
 // ---------- Программы ----------
@@ -51,8 +52,9 @@ export const about: Record<
   {
     title: string;
     intro: string[];
-    stats: { value: string; label: string }[];
+    stats: { value: string; label: string; hours?: boolean }[];
     radarCaption: string;
+    radarNote: string;
     skillsTitle: string;
     toolsTitle: string;
     alsoTitle: string;
@@ -68,9 +70,10 @@ export const about: Record<
     stats: [
       { value: '5–6', label: 'лет в 3D' },
       { value: '3+', label: 'года в студии' },
-      { value: '5 798', label: 'часов в Blender (Steam)' },
+      { value: '5 798', label: 'часов в Blender (Steam)', hours: true }, // число подставляется из Steam, это запасное
     ],
     radarCaption: 'Профиль навыков',
+    radarNote: 'Сплошная линия: сейчас. Пунктир: куда расту.',
     skillsTitle: 'Навыки',
     toolsTitle: 'Программы',
     alsoTitle: 'Ещё',
@@ -90,9 +93,10 @@ export const about: Record<
     stats: [
       { value: '5–6', label: 'years in 3D' },
       { value: '3+', label: 'years in a studio' },
-      { value: '5,798', label: 'hours in Blender (Steam)' },
+      { value: '5,798', label: 'hours in Blender (Steam)', hours: true },
     ],
     radarCaption: 'Skill profile',
+    radarNote: 'Solid: now. Dashed: where I am growing.',
     skillsTitle: 'Skills',
     toolsTitle: 'Software',
     alsoTitle: 'Also',
