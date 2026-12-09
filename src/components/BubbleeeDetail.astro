@@ -16,6 +16,7 @@ const ui = worldsUi[lang];
 const fileName = (src: string) => src.split('/').pop() ?? src;
 ---
 
+<div class="bd-stage">
 <div class="bd">
   <div class="bd-clips">
     {
@@ -57,6 +58,7 @@ const fileName = (src: string) => src.split('/').pop() ?? src;
     {t.roleNote ? <p class="bd-text">{t.roleNote}</p> : null}
   </div>
 </div>
+</div>
 
 <script>
   // Ролики играют (без звука, по кругу), пока окно открыто; когда окно закрыто, они на паузе
@@ -84,18 +86,15 @@ const fileName = (src: string) => src.split('/').pop() ?? src;
 
 <!-- Стили глобальные, потому что они меняют само окно проекта (его создаёт Worlds.astro) -->
 <style is:global>
+  /* Окно проекта: плоский цвет бумаги, а рисунок лежит на «сцене» фиксированной пропорции 16:9.
+     Сцена всегда прижата к правому нижнему углу, поэтому рисунок и текст не расходятся при любом размере окна. */
   .world-dialog[data-world='bubbleee'] {
-  --w-bg: #fbefd5 !important;
-  --w-text: #4a3326 !important;
-  --w-muted: #5d4636 !important;
-  --w-accent: #e0245e !important;
-
-  background: #fbefd5 url('/images/bubbleee/bubbleee-detail-bg.webp') right bottom / cover no-repeat !important;
-}
-
-.world-dialog[data-world='bubbleee'] .dialog-scroll {
-  background: transparent !important;
-}
+    --w-bg: #fdefcb !important;
+    --w-text: #4a3326 !important;
+    --w-muted: #5d4636 !important;
+    --w-accent: #e0245e !important;
+    background: #fdefcb !important;
+  }
 
   /* Обычное содержимое окна для этого проекта не нужно */
   .world-dialog[data-world='bubbleee'] .dialog-content {
@@ -103,28 +102,57 @@ const fileName = (src: string) => src.split('/').pop() ?? src;
   }
 
   .world-dialog[data-world='bubbleee'] .dialog-scroll {
-    padding: clamp(4.5rem, 8vh, 6.5rem) 3.5vw 3rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  .bd-stage {
+    position: relative;
+    flex: none;
+    width: min(100%, calc(100dvh * 16 / 9));
+    aspect-ratio: 16 / 9;
+    container-type: inline-size;
+  }
+
+  /* Рисунок: края плавно растворяются в цвет бумаги, поэтому швов нет */
+  .bd-stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/images/bubbleee/bubbleee-detail-bg.webp') 0 0 / 100% 100% no-repeat;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 7%), linear-gradient(to bottom, transparent 0, #000 7%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent 0, #000 7%), linear-gradient(to bottom, transparent 0, #000 7%);
+    mask-composite: intersect;
+    pointer-events: none;
   }
 
   .bd {
+    position: absolute;
+    inset: 0;
     display: grid;
-    grid-template-columns: 33.5% minmax(0, 1fr);
-    column-gap: 4vw;
+    grid-template-columns: 33.6cqw 28.5cqw;
+    column-gap: 3.2cqw;
+    align-content: start;
     align-items: start;
+    padding: 4.8cqw 3.4cqw 0;
   }
 
   .bd-clips {
     display: grid;
-    gap: 1.1vw;
+    gap: 1cqw;
   }
 
   .bd-clip {
     position: relative;
     aspect-ratio: 2.1 / 1;
     overflow: hidden;
-    border-radius: 1.2rem;
+    border-radius: 1.3cqw;
     background: linear-gradient(135deg, #ffd9a8, #ffc2d6);
-    box-shadow: 0 0.6rem 1.4rem rgba(120, 70, 30, 0.18);
+    box-shadow: 0 0.5cqw 1.2cqw rgba(120, 70, 30, 0.18);
   }
 
   .bd-clip video {
@@ -155,8 +183,8 @@ const fileName = (src: string) => src.split('/').pop() ?? src;
   .bd-badge {
     display: grid;
     place-items: center;
-    width: clamp(3rem, 4.2vw, 5rem);
-    height: clamp(3rem, 4.2vw, 5rem);
+    width: 4.2cqw;
+    height: 4.2cqw;
     border-radius: 50%;
     background: rgba(40, 30, 40, 0.55);
     color: #fff;
@@ -178,22 +206,21 @@ const fileName = (src: string) => src.split('/').pop() ?? src;
   }
 
   .bd-info {
-    max-width: min(31vw, 42rem);
     color: var(--w-text);
   }
 
   .bd-kicker {
     margin: 0;
-    font: 800 clamp(0.7rem, 0.8vw, 1rem) 'Nunito', 'Trebuchet MS', sans-serif;
+    font: 800 clamp(0.62rem, 0.8cqw, 1.2rem) 'Nunito', 'Trebuchet MS', sans-serif;
     letter-spacing: 0.25em;
     text-transform: uppercase;
     color: var(--w-accent);
   }
 
   .bd-title {
-    margin: 0.5rem 0 1.4rem;
+    margin: 0.4cqw 0 1.4cqw;
     font-family: 'Fredoka', 'Nunito', 'Trebuchet MS', sans-serif;
-    font-size: clamp(2.6rem, 5.6vw, 7rem);
+    font-size: clamp(2rem, 4.3cqw, 8rem);
     font-weight: 700;
     line-height: 1;
     color: #2b2a3a;
@@ -202,12 +229,12 @@ const fileName = (src: string) => src.split('/').pop() ?? src;
   .bd-channel {
     display: inline-flex;
     align-items: center;
-    gap: 0.7rem;
-    padding: 0.9em 1.8em;
+    gap: 0.7em;
+    padding: 0.85em 1.7em;
     border: 2px solid var(--w-accent);
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.35);
-    font: 800 clamp(0.7rem, 0.85vw, 1rem) 'Nunito', 'Trebuchet MS', sans-serif;
+    font: 800 clamp(0.6rem, 0.8cqw, 1.2rem) 'Nunito', 'Trebuchet MS', sans-serif;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--w-accent);
@@ -235,29 +262,29 @@ const fileName = (src: string) => src.split('/').pop() ?? src;
   }
 
   .bd-h {
-    margin: 2.2rem 0 0.8rem;
-    font: 800 clamp(0.8rem, 0.95vw, 1.1rem) 'Nunito', 'Trebuchet MS', sans-serif;
+    margin: 2cqw 0 0.7cqw;
+    font: 800 clamp(0.65rem, 0.9cqw, 1.3rem) 'Nunito', 'Trebuchet MS', sans-serif;
     letter-spacing: 0.22em;
     text-transform: uppercase;
     color: var(--w-accent);
   }
 
   .bd-text {
-    margin: 0 0 0.8rem;
+    margin: 0 0 0.6cqw;
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: clamp(0.95rem, 1.1vw, 1.4rem);
-    line-height: 1.5;
+    font-size: clamp(0.78rem, 1cqw, 1.7rem);
+    line-height: 1.45;
     color: var(--w-text);
   }
 
   .bd-list {
     display: grid;
-    gap: 0.7rem;
-    margin: 0 0 0.8rem;
+    gap: 0.6cqw;
+    margin: 0 0 0.6cqw;
     padding: 0;
     list-style: none;
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: clamp(0.9rem, 1.05vw, 1.35rem);
+    font-size: clamp(0.76rem, 0.97cqw, 1.65rem);
     line-height: 1.4;
   }
 
@@ -277,15 +304,33 @@ const fileName = (src: string) => src.split('/').pop() ?? src;
     background: var(--w-accent);
   }
 
-  /* Телефон: ролики сверху каруселью (листаются вбок), текст под ними */
-  @media (max-width: 860px) {
-    .world-dialog[data-world='bubbleee'] {
+  /* Узкое или почти квадратное окно и телефон: ролики сверху каруселью, текст под ними, рисунок на фоне внизу */
+  @media (max-width: 900px), (max-aspect-ratio: 5/4) {
+    .world-dialog[data-world='bubbleee'] .dialog-scroll {
+      display: block;
+      padding: 4.5rem 1rem 2rem !important;
+    }
+
+    .bd-stage {
+      width: 100%;
+      aspect-ratio: auto;
+    }
+
+    .bd-stage::before {
+      position: fixed;
+      background-size: cover;
       background-position: 70% bottom;
+      -webkit-mask-image: none;
+      mask-image: none;
+      z-index: -1;
     }
 
     .bd {
+      position: static;
+      display: grid;
       grid-template-columns: 1fr;
       row-gap: 1.5rem;
+      padding: 0;
     }
 
     .bd-clips {
@@ -299,17 +344,45 @@ const fileName = (src: string) => src.split('/').pop() ?? src;
     .bd-clip {
       flex: 0 0 82%;
       scroll-snap-align: start;
+      border-radius: 1.2rem;
+    }
+
+    .bd-badge {
+      width: 3.2rem;
+      height: 3.2rem;
     }
 
     .bd-info {
-      max-width: none;
       padding: 1rem;
       border-radius: 1rem;
-      background: rgba(251, 239, 213, 0.82);
+      background: rgba(253, 239, 203, 0.85);
+    }
+
+    .bd-kicker {
+      font-size: 0.7rem;
     }
 
     .bd-title {
+      margin: 0.4rem 0 1rem;
       font-size: 3rem;
+    }
+
+    .bd-channel {
+      font-size: 0.75rem;
+    }
+
+    .bd-h {
+      margin: 1.5rem 0 0.6rem;
+      font-size: 0.8rem;
+    }
+
+    .bd-text {
+      font-size: 1rem;
+    }
+
+    .bd-list {
+      gap: 0.6rem;
+      font-size: 0.95rem;
     }
   }
 </style>
