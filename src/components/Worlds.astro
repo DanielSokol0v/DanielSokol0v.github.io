@@ -2,6 +2,7 @@
 import { translations, type Lang } from '../i18n/translations';
 import { worlds, worldsUi, themes, type Theme } from '../data/worlds';
 import BubbleeeIsland from './BubbleeeIsland.astro';
+import BubbleeeDetail from './BubbleeeDetail.astro';
 
 interface Props {
   lang: Lang;
@@ -177,9 +178,10 @@ const stripStyles = strips.map((w, i) => {
           ) : null}
           {world.text[lang].roleNote ? <p class="details">{world.text[lang].roleNote}</p> : null}
 
-          <div class="media">{ui.mediaPlaceholder}</div>
-          <div class="media">{ui.mediaPlaceholder}</div>
+         <div class="media">{ui.mediaPlaceholder}</div>
+           <div class="media">{ui.mediaPlaceholder}</div>
         </div>
+        {world.id === 'bubbleee' ? <BubbleeeDetail lang={lang} world={world} /> : null}
       </div>
     </dialog>
   ))

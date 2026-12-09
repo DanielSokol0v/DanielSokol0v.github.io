@@ -1,0 +1,315 @@
+---
+// Содержимое окна «Подробнее» для проекта Bubbleee: ролики слева, описание справа.
+// Ролики настраиваются в src/data/bubbleeeClips.ts, фон лежит в public/images/bubbleee/bubbleee-detail-bg.webp
+import type { Lang } from '../i18n/translations';
+import { worldsUi, type World } from '../data/worlds';
+import { clips } from '../data/bubbleeeClips';
+
+interface Props {
+  lang: Lang;
+  world: World;
+}
+
+const { lang, world } = Astro.props;
+const t = world.text[lang];
+const ui = worldsUi[lang];
+const fileName = (src: string) => src.split('/').pop() ?? src;
+---
+
+<div class="bd">
+  <div class="bd-clips">
+    {
+      clips.map((c) => (
+        <div class="bd-clip">
+          <span class="bd-ph">{fileName(c.src)}</span>
+          <video src={c.src} poster={c.poster || undefined} muted loop playsinline preload="none" aria-hidden="true" />
+          {c.href ? (
+            <a class="bd-link" href={c.href} target="_blank" rel="noopener noreferrer" aria-label={ui.channel}>
+              <span class="bd-badge">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z" fill="currentColor" /></svg>
+              </span>
+            </a>
+          ) : null}
+        </div>
+      ))
+    }
+  </div>
+
+  <div class="bd-info">
+    <p class="bd-kicker">{t.kind}</p>
+    <h2 class="bd-title">{t.title}</h2>
+
+    {
+      world.link ? (
+        <a class="bd-channel" href={world.link} target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor" /><path d="M10 9.3v5.4l4.6-2.7z" fill="#fff" /></svg>
+          <span>{ui.channel}</span>
+        </a>
+      ) : null
+    }
+
+    {t.about ? <h3 class="bd-h">{ui.aboutTitle}</h3> : null}
+    {t.about ? <p class="bd-text">{t.about}</p> : null}
+
+    {t.role ? <h3 class="bd-h">{ui.roleTitle}</h3> : null}
+    {t.roleIntro ? <p class="bd-text">{t.roleIntro}</p> : null}
+    {t.role ? <ul class="bd-list">{t.role.map((item) => <li>{item}</li>)}</ul> : null}
+    {t.roleNote ? <p class="bd-text">{t.roleNote}</p> : null}
+  </div>
+</div>
+
+<script>
+  // Ролики играют (без звука, по кругу), пока окно открыто; когда окно закрыто, они на паузе
+  const clipsRoot = document.querySelector<HTMLElement>('.bd-clips');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (clipsRoot) {
+    const videos = Array.from(clipsRoot.querySelectorAll<HTMLVideoElement>('video'));
+    videos.forEach((v) => {
+      v.muted = true;
+    });
+    if (!reduce.matches) {
+      new IntersectionObserver(
+        ([entry]) => {
+          videos.forEach((v) => {
+            if (entry && entry.isIntersecting) v.play().catch(() => {});
+            else v.pause();
+          });
+        },
+        { threshold: 0.1 },
+      ).observe(clipsRoot);
+    }
+  }
+</script>
+
+<!-- Стили глобальные, потому что они меняют само окно проекта (его создаёт Worlds.astro) -->
+<style is:global>
+  .world-dialog[data-world='bubbleee'] {
+  --w-bg: #fbefd5 !important;
+  --w-text: #4a3326 !important;
+  --w-muted: #5d4636 !important;
+  --w-accent: #e0245e !important;
+
+  background: #fbefd5 url('/images/bubbleee/bubbleee-detail-bg.webp') right bottom / cover no-repeat !important;
+}
+
+.world-dialog[data-world='bubbleee'] .dialog-scroll {
+  background: transparent !important;
+}
+
+  /* Обычное содержимое окна для этого проекта не нужно */
+  .world-dialog[data-world='bubbleee'] .dialog-content {
+    display: none;
+  }
+
+  .world-dialog[data-world='bubbleee'] .dialog-scroll {
+    padding: clamp(4.5rem, 8vh, 6.5rem) 3.5vw 3rem;
+  }
+
+  .bd {
+    display: grid;
+    grid-template-columns: 33.5% minmax(0, 1fr);
+    column-gap: 4vw;
+    align-items: start;
+  }
+
+  .bd-clips {
+    display: grid;
+    gap: 1.1vw;
+  }
+
+  .bd-clip {
+    position: relative;
+    aspect-ratio: 2.1 / 1;
+    overflow: hidden;
+    border-radius: 1.2rem;
+    background: linear-gradient(135deg, #ffd9a8, #ffc2d6);
+    box-shadow: 0 0.6rem 1.4rem rgba(120, 70, 30, 0.18);
+  }
+
+  .bd-clip video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .bd-ph {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font: 800 0.9rem 'Nunito', 'Trebuchet MS', sans-serif;
+    letter-spacing: 0.06em;
+    color: rgba(74, 51, 38, 0.5);
+  }
+
+  .bd-link {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  .bd-badge {
+    display: grid;
+    place-items: center;
+    width: clamp(3rem, 4.2vw, 5rem);
+    height: clamp(3rem, 4.2vw, 5rem);
+    border-radius: 50%;
+    background: rgba(40, 30, 40, 0.55);
+    color: #fff;
+    transition:
+      transform 0.3s ease,
+      background 0.3s ease;
+  }
+
+  .bd-badge svg {
+    width: 45%;
+    height: 45%;
+    margin-left: 6%;
+  }
+
+  .bd-link:hover .bd-badge,
+  .bd-link:focus-visible .bd-badge {
+    transform: scale(1.08);
+    background: rgba(224, 36, 94, 0.85);
+  }
+
+  .bd-info {
+    max-width: min(31vw, 42rem);
+    color: var(--w-text);
+  }
+
+  .bd-kicker {
+    margin: 0;
+    font: 800 clamp(0.7rem, 0.8vw, 1rem) 'Nunito', 'Trebuchet MS', sans-serif;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--w-accent);
+  }
+
+  .bd-title {
+    margin: 0.5rem 0 1.4rem;
+    font-family: 'Fredoka', 'Nunito', 'Trebuchet MS', sans-serif;
+    font-size: clamp(2.6rem, 5.6vw, 7rem);
+    font-weight: 700;
+    line-height: 1;
+    color: #2b2a3a;
+  }
+
+  .bd-channel {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.9em 1.8em;
+    border: 2px solid var(--w-accent);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.35);
+    font: 800 clamp(0.7rem, 0.85vw, 1rem) 'Nunito', 'Trebuchet MS', sans-serif;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--w-accent);
+    transition:
+      background 0.3s ease,
+      color 0.3s ease;
+  }
+
+  .bd-channel svg {
+    width: 1.6em;
+    height: 1.6em;
+    flex: none;
+    color: var(--w-accent);
+  }
+
+  .bd-channel:hover,
+  .bd-channel:focus-visible {
+    background: var(--w-accent);
+    color: #fff;
+  }
+
+  .bd-channel:hover svg,
+  .bd-channel:focus-visible svg {
+    color: #fff;
+  }
+
+  .bd-h {
+    margin: 2.2rem 0 0.8rem;
+    font: 800 clamp(0.8rem, 0.95vw, 1.1rem) 'Nunito', 'Trebuchet MS', sans-serif;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--w-accent);
+  }
+
+  .bd-text {
+    margin: 0 0 0.8rem;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(0.95rem, 1.1vw, 1.4rem);
+    line-height: 1.5;
+    color: var(--w-text);
+  }
+
+  .bd-list {
+    display: grid;
+    gap: 0.7rem;
+    margin: 0 0 0.8rem;
+    padding: 0;
+    list-style: none;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(0.9rem, 1.05vw, 1.35rem);
+    line-height: 1.4;
+  }
+
+  .bd-list li {
+    position: relative;
+    padding-left: 1.5em;
+  }
+
+  .bd-list li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    background: var(--w-accent);
+  }
+
+  /* Телефон: ролики сверху каруселью (листаются вбок), текст под ними */
+  @media (max-width: 860px) {
+    .world-dialog[data-world='bubbleee'] {
+      background-position: 70% bottom;
+    }
+
+    .bd {
+      grid-template-columns: 1fr;
+      row-gap: 1.5rem;
+    }
+
+    .bd-clips {
+      display: flex;
+      gap: 0.8rem;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+      scroll-snap-type: x mandatory;
+    }
+
+    .bd-clip {
+      flex: 0 0 82%;
+      scroll-snap-align: start;
+    }
+
+    .bd-info {
+      max-width: none;
+      padding: 1rem;
+      border-radius: 1rem;
+      background: rgba(251, 239, 213, 0.82);
+    }
+
+    .bd-title {
+      font-size: 3rem;
+    }
+  }
+</style>
